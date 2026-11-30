@@ -175,7 +175,8 @@ function themeOf(p: Palette, l: LightHalf, veil: number, mode: Mode): { base: Th
       },
     },
   })
-  const heading = { ...p.heading, color: undefined }
+  // No color key at all: the app refuses undefined in a style (plain JSON only)
+  const { color: _drop, ...heading } = p.heading as { color?: string } & Record<string, unknown>
   if (mode === 'auto') {
     // Message colors that differ by mode, added after makeColors (it does not take them)
     const t = theme as unknown as { inputs: { light?: Record<string, string>; dark?: Record<string, string> } }
@@ -273,7 +274,7 @@ export const register: Register = (on, options) => {
     play: pick(SEQUENCE, options.sequence, 0) + 6 * pick(PACE, options.pace, 1),
     // Disk palette and intensity share one value: palette + 4 x muted
     disk: pick(DISK, options.disk, 0) + 4 * pick(INTENSITY, options.intensity, 0),
-    doppler: pick(DOPPLER, options.doppler, 0),
+    doppler: pick(DOPPLER, options.doppler, 1),
     glow: pick(GLOW, options.glow, 1),
     exposure: pick(BRIGHTNESS, options.brightness, 0.85),
     scale: pick(SCALE, options.scale, 0.5),

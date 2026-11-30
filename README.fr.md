@@ -43,7 +43,7 @@ Mises à jour : une marketplace tierce ne se met pas à jour seule par défaut. 
 | `mode` | `auto`, `dark`, `light` | `auto` | `auto` suit le mode clair ou sombre de l'app ; `dark` montre toujours le trou sur l'espace noir ; `light` montre toujours son négatif, un fond pâle avec le disque en encre profonde |
 | `disk` | `accretion`, `quasar`, `hawking`, `singularity` | `accretion` | Couleurs du disque : ambre à blanc doré ; bleu électrique, blanc et violet ; rouge infrarouge terne et cendres ; argent et blanc sur noir pur |
 | `intensity` | `normal`, `muted` | `normal` | `muted` : couleurs plus douces et moins saturées, scène plus sombre |
-| `doppler` | `off`, `soft`, `physical` | `off` | Effet Doppler : les deux côtés du disque aussi lumineux ; une légère inclinaison ; le côté qui s'approche beaucoup plus lumineux et bleu, comme le prévoit la relativité |
+| `doppler` | `off`, `soft`, `physical` | `physical` | Effet Doppler : les deux côtés du disque aussi lumineux ; une légère inclinaison ; le côté qui s'approche beaucoup plus lumineux et bleu, comme le prévoit la relativité |
 | `sequence` | `cycle`, `equatorial`, `inclined`, `polar`, `grazing`, `eclipse` | `cycle` | Jouer les cinq vues à tour de rôle, ou en figer une |
 | `pace` | `slow`, `normal`, `fast` | `normal` | Environ 80, 48 ou 30 secondes par vue |
 | `glow` | `soft`, `normal`, `strong` | `normal` | Lumière diffusée autour du disque et de l'anneau de photons |
@@ -65,7 +65,8 @@ déformation du champ d'étoiles, sans boucle d'intégration par pixel.
   relance du fil (Opus ~250K, Sonnet ~200K, Haiku 70 %) : verte, ambre dès 60 %, rouge au-delà avec une lente
   pulsation.
 - **Cache froid** : après une heure sans requête dans le fil (durée de vie du cache de prompt), toute la scène
-  passe au bleu-gris. Elle retrouve ses couleurs à la requête suivante.
+  subit un décalage vers le rouge : elle sombre dans un rouge de braise, avec un léger halo rouge autour de
+  l’ombre (encre rouge sur papier pâle en mode clair). Elle retrouve ses couleurs à la requête suivante.
 - **Mode clair** : la scène devient un négatif photographique, en suivant automatiquement le mode de l'app. Le
   mod le détecte par le fond du SVG fixe, qui devient blanc en mode clair et que lit le shader. Le réglage
   `mode` permet de forcer sombre ou clair.

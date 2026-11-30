@@ -43,7 +43,7 @@ on the marketplace, or run `claude plugin marketplace update event-horizon` by h
 | `mode` | `auto`, `dark`, `light` | `auto` | `auto` follows the app's light or dark mode; `dark` always shows the hole on black space; `light` always shows its negative, a pale plate with the disk in deep ink |
 | `disk` | `accretion`, `quasar`, `hawking`, `singularity` | `accretion` | Disk colors: amber to white-gold; electric blue, white and violet; dim infrared red and ash; silver and white on pure black |
 | `intensity` | `normal`, `muted` | `normal` | `muted` gives softer, less saturated colors and a dimmer scene |
-| `doppler` | `off`, `soft`, `physical` | `off` | Doppler beaming: both sides of the disk equally bright; a gentle lean; the approaching side much brighter and bluer, as relativity predicts |
+| `doppler` | `off`, `soft`, `physical` | `physical` | Doppler beaming: both sides of the disk equally bright; a gentle lean; the approaching side much brighter and bluer, as relativity predicts |
 | `sequence` | `cycle`, `equatorial`, `inclined`, `polar`, `grazing`, `eclipse` | `cycle` | Play the five views in turn, or hold one |
 | `pace` | `slow`, `normal`, `fast` | `normal` | About 80, 48 or 30 seconds a view |
 | `glow` | `soft`, `normal`, `strong` | `normal` | Light scattered round the disk and the photon ring |
@@ -64,7 +64,8 @@ starfield, without a per-pixel integration loop.
 - **Context gauge**: a glow hugging the shadow takes the color of the context against the thread's relaunch
   threshold (Opus ~250K, Sonnet ~200K, Haiku 70%): green, amber from 60%, red past it with a slow pulse.
 - **Cold cache**: after an hour without a request in the thread (the prompt cache's lifetime), the whole scene
-  turns blue-grey. It returns to color at the next request.
+  is redshifted: it sinks to a dim ember red with a faint red glow round the shadow (red ink on pale paper in
+  light mode). It returns to color at the next request.
 - **Light mode**: the scene becomes a photographic negative, following the app's mode automatically. The mod
   detects it through the still SVG's ground, which turns white in light mode and is read by the shader. Set
   `mode` to force dark or light.

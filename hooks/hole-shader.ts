@@ -558,10 +558,12 @@ const hole = picture(px => {
   const mu0 = dot(col, vec3(0.2126, 0.7152, 0.0722))
   col = vec3(mix(col, vec3(mix(vec3(mu0), col, 0.45) * 0.7), muted()))
 
-  // Cold cache: the whole scene to one blue-grey scale
+  // Cold cache: a redshift. The scene sinks to one dim ember scale, with a faint
+  // red glow round the shadow (blue would read as the light mode's own negative)
   const lum = dot(col, vec3(0.2126, 0.7152, 0.0722))
-  const ice = vec3(mix(vec3(0.36, 0.48, 0.66) * lum, vec3(0.82, 0.9, 1.0) * lum, smoothstep(0.1, 1.2, lum)))
-  col = vec3(mix(col, ice * 1.1, flag(8)))
+  const ember = vec3(mix(vec3(0.9, 0.16, 0.06) * lum, vec3(1.0, 0.55, 0.38) * lum, smoothstep(0.3, 1.4, lum)))
+  const coldGlow = exp(-max(b - BC, 0) / 1.6) * smoothstep(BC - 0.05, BC + 0.05, b) * 0.09
+  col = vec3(mix(col, ember * 0.85 + vec3(0.6, 0.05, 0.02) * coldGlow, flag(8)))
 
   // Context gauge: a soft glow hugging the shadow, set by b, so it follows the hole
   // from any camera; green to 60% of the relaunch threshold, amber to it, red and
@@ -581,7 +583,11 @@ const hole = picture(px => {
   const ec = vec3(col * (v.exposure * fx.x))
   const tm = vec3(clamp((ec * (ec * 2.51 + 0.03)) / (ec * (ec * 2.43 + 0.59) + 0.14), 0, 1))
   const o = vec3(pow(tm, vec3(0.4545)) * fade)
-  const neg0 = vec3(mix(o, vec3(1) - o, light))
+  const negRaw = vec3(mix(o, vec3(1) - o, light))
+  // Cold on the light scene: the negative's tones onto red ink over pale paper
+  const nl = dot(negRaw, vec3(0.2126, 0.7152, 0.0722))
+  const redInk = vec3(mix(vec3(0.42, 0.04, 0.03), vec3(1.0, 0.96, 0.94), nl))
+  const neg0 = vec3(mix(negRaw, redInk, flag(8) * light))
   // On the light (negative) scene the gauge is laid on after, in its own colors,
   // deep enough to read on the pale ground
   const ink = clamp(gA * 4 * light, 0, 0.9)
