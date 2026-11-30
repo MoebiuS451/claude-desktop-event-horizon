@@ -1,0 +1,6 @@
+.claude-plugin/types/
+__pycache__/
+tools/dsl-probe/
+tools/reference-gemini.glsl
+tools/.edge-profile/
+tools/shots/

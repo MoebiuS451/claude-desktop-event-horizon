@@ -1,0 +1,470 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Event Horizon preview</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#r{position:fixed;left:0;top:0;margin:0;padding:8px;font:28px monospace;color:#0f0;background:#000;display:none}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<pre id="r"></pre>
+<script>
+// A WebGL2 copy of hooks/hole-shader.ts, pass for pass (orbit, exit, streams, bloom,
+// hole), to look at the render outside the app. Keep the two in phase.
+// Query: ?seq=1..5&ph=0.5&pace=1&fill=0.4&flags=7&doppler=0.35&disk=0&exposure=1&scale=1&glow=1
+//        &px=640&py=360 (a hovering pointer, in pixels from the top left)
+//        &clicks=x,y,age;x,y,age (presses, up to 4, age in seconds)
+//        &t= (time in seconds, instead of seq + ph)   &which=gemini (tools/reference-gemini.glsl)
+//        &composer=l,b,r,t (the prompt box, 0 to 1; none = column 0.3-0.7)
+//        &bench=60 (renders 60 frames, shows the median ms per frame on screen)
+const Q = new URLSearchParams(location.search)
+const num = (k, d) => (Q.has(k) ? parseFloat(Q.get(k)) : d)
+const W = num('w', 1280), H = num('h', 720)
+const cv = document.getElementById('c')
+cv.width = W; cv.height = H
+const gl = cv.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false })
+gl.getExtension('EXT_color_buffer_float')
+const LIN32 = !!gl.getExtension('OES_texture_float_linear')
+
+const COMMON = `#version 300 es
+precision highp float;
+precision highp int;
+uniform vec2 size;
+uniform float time;
+uniform float play, fill, flags, doppler, disk, exposure, scale, glow;
+uniform vec4 SHOTS[15];
+uniform sampler2D orbitT, exitT, streamsT, bloomT;
+vec4 orbitAt(float xb, float yq){
+  vec2 f = vec2(clamp(xb, 0.0, 1.0) * 511.0, clamp(yq, 0.0, 1.0) * 127.0);
+  ivec2 i = ivec2(floor(f)); vec2 t = f - floor(f);
+  vec4 a = texelFetch(orbitT, i, 0), b = texelFetch(orbitT, min(i + ivec2(1, 0), ivec2(511, 127)), 0);
+  vec4 c = texelFetch(orbitT, min(i + ivec2(0, 1), ivec2(511, 127)), 0), d = texelFetch(orbitT, min(i + ivec2(1, 1), ivec2(511, 127)), 0);
+  return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
+}
+vec4 exitAt(float xb){
+  float f = clamp(xb, 0.0, 1.0) * 511.0; int i = int(floor(f));
+  return mix(texelFetch(exitT, ivec2(i, 0), 0), texelFetch(exitT, ivec2(min(i + 1, 511), 0), 0), f - floor(f));
+}
+uniform vec4 ptr;        // pointer: x, y (points), gone, present
+uniform vec4 press[4];   // presses: x, y (points), age, present
+uniform vec4 composer;   // the prompt box: left, bottom, right, top, 0 to 1
+out vec4 outColor;
+const float PI = 3.14159265;
+const float BC = 2.598076;
+const float ISCO = 3.0;
+const float ROUT = 13.0;
+const float PHIMAX = 9.6;
+const float S0 = -5.4;
+const float SR = 14.5;
+float flag(float k){ return mod(floor(flags / k), 2.0); }
+float muted(){ return disk > 3.5 ? 1.0 : 0.0; }
+float pal(){ return disk > 3.5 ? disk - 4.0 : disk; }
+uint hsh(uint x){ x ^= x >> 16u; x *= 73244475u; x ^= x >> 16u; x *= 73244475u; x ^= x >> 16u; return x; }
+float h3(float x, float y, float z){
+  uint a = (uint(int(x)) * 73856093u) ^ (uint(int(y)) * 19349663u) ^ (uint(int(z)) * 83492791u);
+  return float(hsh(a)) / 4294967296.0;
+}
+float vnoise(float x, float y, float per){
+  float ix = floor(x), iy = floor(y), fx = x - ix, fy = y - iy;
+  float ux = fx * fx * (3.0 - 2.0 * fx), uy = fy * fy * (3.0 - 2.0 * fy);
+  float x0 = mod(ix, per), x1 = mod(ix + 1.0, per);
+  float a = h3(x0, iy, per), b = h3(x1, iy, per), c = h3(x0, iy + 1.0, per), d = h3(x1, iy + 1.0, per);
+  return mix(mix(a, b, ux), mix(c, d, ux), uy);
+}
+float plasma(float r, float ang, float seed, float lod){
+  float lr = log(r), ax = ang / (2.0 * PI), f = 0.0, amp = 0.5;
+  for (int i = 0; i < 5; i++) {
+    float o = float(i), per = 12.0 * pow(2.0, o), fr = 14.0 * pow(2.3, o);
+    float n = vnoise(ax * per, lr * fr + seed + o * 3.7, per);
+    f += amp * mix(n, 0.5, smoothstep(0.3, 0.75, lod * fr)); amp *= 0.5;
+  }
+  float rn = vnoise(ax * 56.0, lr * 70.0 + seed * 3.0, 56.0);
+  float rr = 1.0 - abs(2.0 * rn - 1.0);
+  float rid = mix(rr * rr, 0.45, smoothstep(0.3, 0.75, lod * 70.0));
+  return clamp(f * 1.3 - 0.22 + 0.55 * rid * f, 0.0, 1.0);
+}
+float flux(float r){ return (289.0 / max(r * r * r, 1.0)) * max(1.0 - 0.92 * sqrt(ISCO / max(r, 0.5)), 0.0); }
+vec3 blackbody(float t){
+  float tk = max(t, 800.0);
+  float br = 1.0 / (0.0846 * (exp(14388.0 / (0.61 * tk)) - 1.0));
+  float bg = 1.0 / (0.0503 * (exp(14388.0 / (0.55 * tk)) - 1.0));
+  float bb = 1.0 / (0.0217 * (exp(14388.0 / (0.465 * tk)) - 1.0));
+  float m = max(max(br, bg), max(bb, 1e-7));
+  return vec3(br, bg, bb) / m;
+}
+vec3 tint(float t){
+  float d = pal();
+  vec3 acc = blackbody(4700.0 * t) * vec3(1.0, 0.86, 0.72);
+  vec3 qua = mix(mix(vec3(0.5, 0.2, 1.0), vec3(0.2, 0.55, 1.0), smoothstep(0.45, 0.85, t)), vec3(0.88, 0.94, 1.0), smoothstep(0.85, 1.3, t));
+  vec3 haw = mix(mix(vec3(0.3, 0.24, 0.22), vec3(0.85, 0.16, 0.05), smoothstep(0.4, 0.8, t)), vec3(1.0, 0.42, 0.12), smoothstep(0.8, 1.3, t));
+  vec3 sil = vec3(0.86, 0.89, 0.93) * (0.7 + 0.3 * smoothstep(0.4, 1.2, t));
+  return acc * max(1.0 - abs(d), 0.0) + qua * max(1.0 - abs(d - 1.0), 0.0) + haw * max(1.0 - abs(d - 2.0), 0.0) + sil * max(1.0 - abs(d - 3.0), 0.0);
+}
+float power(){ float d = pal(); return max(1.0 - abs(d), 0.0) + 1.2 * max(1.0 - abs(d - 1.0), 0.0) + 0.28 * max(1.0 - abs(d - 2.0), 0.0) + max(1.0 - abs(d - 3.0), 0.0); }
+vec3 seq(){
+  float shot = mod(floor(play + 0.5), 6.0), paceIdx = floor((play + 0.5) / 6.0);
+  float pace = paceIdx < 0.5 ? 0.6 : paceIdx < 1.5 ? 1.0 : 1.6;
+  float hold = shot >= 0.5 ? 1.0 : 0.0;
+  float dur = (48.0 / pace) * (hold > 0.5 ? 3.0 : 1.0);
+  float idx = hold > 0.5 ? clamp(shot - 1.0, 0.0, 4.0) : mod(floor(time / dur), 5.0);
+  return vec3(idx, mod(time, dur) / dur, dur);
+}
+struct Cam { vec3 ro; float D; vec3 fwd, rc, uc; float th, ax, ay; vec4 fx; };
+vec4 shotRow(int k){ for (int i = 0; i < 15; i++) { if (i == k) return SHOTS[i]; } return vec4(0); }
+Cam camera(float idx, float ph, float dur){
+  int i = int(idx + 0.5);
+  vec4 cam = shotRow(i * 3), aim = shotRow(i * 3 + 1), fx = shotRow(i * 3 + 2);
+  float s = abs(idx - 3.0) < 0.5 ? 1.0 : clamp(scale, 0.2, 1.2);
+  float D = cam.x / s, inc = cam.y * 0.0174533, yaw = aim.w * 0.0174533 + cam.z * (ph - 0.5);
+  vec3 back = vec3(sin(inc) * sin(yaw), cos(inc), sin(inc) * cos(yaw));
+  vec3 fwd = -back, rgt = normalize(vec3(-fwd.z, 0.0, fwd.x)), up = cross(rgt, fwd);
+  float rl = aim.x * 0.0174533;
+  Cam c; c.ro = back * D; c.D = D; c.fwd = fwd;
+  c.rc = rgt * cos(rl) + up * sin(rl); c.uc = up * cos(rl) - rgt * sin(rl);
+  float aspect = size.x / max(size.y, 1.0);
+  float colL = composer.z - composer.x > 0.05 ? composer.x : 0.3;
+  float colR = composer.z - composer.x > 0.05 ? composer.z : 0.7;
+  float colW = (colR - colL) * 2.0 * aspect;
+  float rq = (ROUT * 1.15) / (max(D, 1.0) * cam.w);
+  float small = 1.0 - smoothstep(1.3, 1.7, (2.0 * rq) / max(colW, 0.01));
+  float side = h3(floor(time / dur), 5.0, 7.0) > 0.5 ? colL : colR;
+  float shift = ((side - 0.5) * 2.0 * aspect - aim.y) * small;
+  c.th = cam.w; c.ax = aim.y + shift; c.ay = aim.z; c.fx = fx; return c;
+}
+vec2 qOf(vec2 at, Cam c){ return (at - size * 0.5) / max(size.y * 0.5, 1.0) - vec2(c.ax, c.ay); }
+vec3 rayOf(vec2 q, Cam c){ return normalize(c.fwd + (c.rc * q.x + c.uc * q.y) * c.th); }
+float xOfB(float b){ float z = (b - BC) / 0.025; float a = log(abs(z) + sqrt(z * z + 1.0)); return clamp((sign(z) * a - S0) / SR, 0.0, 1.0); }
+float bOfX(float x){ float s = x * SR + S0; return BC + 0.0125 * (exp(s) - exp(-s)); }
+vec2 rk4(float u, float w, float h){
+  float k1w = 1.5 * u * u - u;
+  float u2 = u + 0.5 * h * w, w2 = w + 0.5 * h * k1w, k2w = 1.5 * u2 * u2 - u2;
+  float u3 = u + 0.5 * h * w2, w3 = w + 0.5 * h * k2w, k3w = 1.5 * u3 * u3 - u3;
+  float u4 = u + h * w3, w4 = w + h * k3w, k4w = 1.5 * u4 * u4 - u4;
+  return vec2(u + (h / 6.0) * (w + 2.0 * w2 + 2.0 * w3 + w4), w + (h / 6.0) * (k1w + 2.0 * k2w + 2.0 * k3w + k4w));
+}
+struct Pl { vec3 e1, e2; float b, node; };
+Pl plane(vec3 ro, float D, vec3 rd){
+  Pl p; p.e1 = ro / D; vec3 perp = rd - p.e1 * dot(rd, p.e1); float lp = length(perp);
+  p.e2 = perp / max(lp, 1e-5); p.b = D * lp; p.node = mod(atan(-p.e1.y, p.e2.y), PI); return p;
+}
+struct Cr { vec3 pos, dir; float r, ok; };
+Cr crossing(Pl P, float xb, float end, float k){
+  float phk = P.node + k * PI;
+  vec4 o = orbitAt(xb, phk / PHIMAX);
+  float u = o.x; Cr c;
+  c.ok = (phk < end && u > 0.0005 && u < 1.0) ? 1.0 : 0.0;
+  c.r = 1.0 / max(u, 0.0005);
+  vec3 er = P.e1 * cos(phk) + P.e2 * sin(phk), ep = P.e2 * cos(phk) - P.e1 * sin(phk);
+  c.pos = er * c.r; c.dir = normalize(er * (-o.y / max(u * u, 1e-6)) + ep * c.r); return c;
+}
+float exitEnd(float xb){ return exitAt(xb).x; }
+vec2 streamAt(float r, float ang){
+  float core = 0.0, sheath = 0.0;
+  for (int j = 0; j < 4; j++) {
+    vec4 st = texelFetch(streamsT, ivec2(j, 0), 0);
+    float age = time - st.z;
+    float life = (st.w > 0.5 ? 1.0 : 0.0) * smoothstep(0.0, 0.4, age) * (1.0 - smoothstep(6.0, 7.5, age)) * flag(2.0);
+    float rA = max(st.x, 1.5), head = mix(rA, 1.0, smoothstep(0.0, 6.0, age));
+    float span = smoothstep(head - 0.3, head + 0.25, r) * (1.0 - smoothstep(rA - 0.3, rA + 1.4, r));
+    float tail = exp(-max(r - head, 0.0) / max(0.4 * (rA - head) + 0.3, 0.3));
+    float target = st.y + 2.4 * log(rA / max(r, 1.0)) + sqrt(0.5 / (rA * rA * rA)) * age * 9.6;
+    float da = mod(ang - target + PI, 2.0 * PI) - PI;
+    float xw = (da * r) / (0.14 + 0.045 * r);
+    float k = exp(-xw * xw), wide = exp(-xw * xw * 0.08), amt = span * (0.3 + 0.7 * tail) * life;
+    core += (k + wide * 0.18) * amt;
+    sheath += max(exp(-xw * xw * 0.25) - k, 0.0) * amt;
+  }
+  return vec2(core, sheath);
+}
+vec4 emit(Cr k, float lod, float dens, float wP){
+  float r = k.r, ang = atan(k.pos.z, k.pos.x);
+  vec3 vel = normalize(vec3(-k.pos.z, 0.0, k.pos.x));
+  float beta = clamp(sqrt(0.5 / max(r - 1.0, 0.05)), 0.0, 0.8), gam = 1.0 / sqrt(1.0 - beta * beta);
+  float dop = 1.0 / (gam * (1.0 - beta * dot(vel, -k.dir)));
+  float gg = sqrt(max(1.0 - 1.0 / r, 0.0));
+  float g = gg * mix(1.0, dop, doppler) * (1.0 - 0.3 * wP);
+  float env = smoothstep(ISCO * 0.92, ISCO * 1.25, r) * smoothstep(ROUT, ROUT * 0.55, r);
+  float fl = flux(r) * env;
+  float thin = 1.0 - smoothstep(0.25, 0.9, lod);
+  float alpha = clamp((0.35 + 0.65 * smoothstep(0.1, 0.6, dens)) * env * 1.1, 0.0, 0.97) * thin * k.ok;
+  float tr = pow(flux(max(r, ISCO * 1.02)), 0.25);
+  vec3 e = tint(tr * g) * (pow(fl, 1.5) * pow(g, 4.0) * (0.3 + 1.6 * dens * dens) * 2.6 * power());
+  vec2 sv = streamAt(r, ang) * (k.ok * gg * gg);
+  float si = sv.x;
+  vec3 es = mix(tint(1.4 * g), vec3(0.7, 0.86, 1.0), 0.75) * (pow(g, 3.0) * 5.0 * si);
+  float dark = 1.0 - 0.85 * min(sv.y, 1.0);
+  return vec4(e * (alpha * dark) + es, clamp(alpha + 0.35 * min(si, 1.0) * (1.0 - alpha), 0.0, 0.98));
+}
+float density(Cr k, float lod, float t1, float t2, float wf){
+  float ang = atan(k.pos.z, k.pos.x), om = sqrt(0.5 / max(k.r * k.r * k.r, 0.001)) * 6.0;
+  return mix(plasma(k.r, ang - om * t2 + 2.1, 5.3, lod), plasma(k.r, ang - om * t1, 0.0, lod), smoothstep(0.0, 1.0, wf));
+}
+float starLayer(vec3 d, float sc, float dens, float foot){
+  vec3 sp = d * sc, ce = floor(sp);
+  float hh = h3(ce.x + 17.0, ce.y, ce.z);
+  vec3 pj = normalize(ce + 0.2 + vec3(h3(ce.x, ce.y, ce.z + 5.0), h3(ce.x + 9.0, ce.y, ce.z), h3(ce.x, ce.y + 3.0, ce.z)) * 0.6) * sc;
+  vec3 off = abs(pj - ce - 0.5);
+  float inside = (off.x < 0.45 && off.y < 0.45 && off.z < 0.45 && hh < dens) ? 1.0 : 0.0;
+  float s0 = 0.035, wd = clamp(foot * sc * 0.75, s0, 0.12), dd = length(sp - pj);
+  float mag = pow(h3(ce.x + 3.0, ce.y + 7.0, ce.z), 6.0) * 1.6 + 0.05;
+  return inside * mag * exp(-(dd * dd) / (wd * wd)) * ((s0 * s0) / (wd * wd));
+}
+`
+
+const ORBIT = COMMON + `
+void main(){
+  vec2 cell = floor(gl_FragCoord.xy);
+  vec3 s = seq(); Cam c = camera(s.x, s.y, s.z);
+  float b = bOfX(cell.x / 511.0), phiT = (cell.y / 127.0) * PHIMAX, u0 = 1.0 / c.D;
+  float u = u0, w = sqrt(max(1.0 / (b * b) - u0 * u0 * (1.0 - u0), 0.0)), h = phiT / 48.0;
+  for (int i = 0; i < 48; i++) {
+    vec2 n = rk4(u, w, h); u = n.x; w = n.y;
+    if (u > 1.02) { u = 2.0; w = 0.0; break; }
+    if (u < 0.0) { u = -0.01; w = 0.0; break; }
+  }
+  outColor = vec4(u, w, 0.0, 1.0);
+}`
+
+const EXIT = COMMON + `
+void main(){
+  vec2 cell = floor(gl_FragCoord.xy);
+  vec3 s = seq(); Cam c = camera(s.x, s.y, s.z);
+  float b = bOfX(cell.x / 511.0), u0 = 1.0 / c.D;
+  float u = u0, w = sqrt(max(1.0 / (b * b) - u0 * u0 * (1.0 - u0), 0.0)), h = 0.1;
+  float phi = 0.0, end = 12.8, fell = 1.0; bool done = false;
+  for (int j = 0; j < 2; j++) {
+    for (int i = 0; i < 64; i++) {
+      vec2 n = rk4(u, w, h);
+      if (n.x >= 1.0) { end = phi + (h * (1.0 - u)) / max(n.x - u, 1e-4); fell = 1.0; done = true; break; }
+      if (n.x <= 0.0) { end = phi + (h * u) / max(u - n.x, 1e-4); fell = 0.0; done = true; break; }
+      u = n.x; w = n.y; phi += h;
+    }
+    if (done) break;
+  }
+  outColor = vec4(end, fell, 0.0, 1.0);
+}`
+
+// The app keeps presses in a 4-texel buffer across frames; here each slot is one
+// press given in the query, placed on the disk the same way.
+const STREAMS = COMMON + `
+void main(){
+  int slot = int(gl_FragCoord.x);
+  vec4 pr = press[0];
+  for (int i = 0; i < 4; i++) { if (i == slot) pr = press[i]; }
+  vec3 s = seq(); Cam c = camera(s.x, s.y, s.z);
+  vec4 next = vec4(0);
+  if (pr.w > 0.5 && flag(2.0) > 0.5) {
+    vec3 rd = rayOf(qOf(pr.xy, c), c);
+    Pl P = plane(c.ro, c.D, rd); float xb = xOfB(P.b), end = exitEnd(xb);
+    Cr k0 = crossing(P, xb, end, 0.0), k1 = crossing(P, xb, end, 1.0);
+    bool use0 = k0.ok > 0.5 && k0.r > ISCO && k0.r < ROUT, use1 = k1.ok > 0.5 && k1.r > ISCO && k1.r < ROUT;
+    float tp = -c.ro.y / (abs(rd.y) > 1e-4 ? rd.y : 1e-4);
+    vec3 lp = c.ro + rd * max(tp, 0.0);
+    vec3 pos = use0 ? k0.pos : use1 ? k1.pos : lp;
+    float r0 = clamp(length(pos.xz), ISCO + 0.5, ROUT - 1.5);
+    next = vec4(r0, atan(pos.z, pos.x), time - pr.z, 1.0);
+  }
+  outColor = next;
+}`
+
+const BLOOM = COMMON + `
+uniform vec2 bsize;
+void main(){
+  vec3 s = seq(); Cam c = camera(s.x, s.y, s.z);
+  vec2 uv = gl_FragCoord.xy / bsize;
+  vec3 rd = rayOf(qOf(uv * size, c), c);
+  Pl P = plane(c.ro, c.D, rd); float xb = xOfB(P.b), end = exitEnd(xb);
+  vec4 a = emit(crossing(P, xb, end, 0.0), 0.0, 0.5, 0.0);
+  vec4 b = emit(crossing(P, xb, end, 1.0), 0.0, 0.5, 0.0);
+  outColor = vec4(a.rgb + b.rgb * (1.0 - a.a), 1.0);
+}`
+
+const HOLE = COMMON + `
+void main(){
+  vec2 point = gl_FragCoord.xy, uv = point / size;
+  vec3 s = seq(); float idx = s.x, ph = s.y;
+  float fade = smoothstep(0.0, 0.05, ph) * smoothstep(1.0, 0.95, ph);
+  Cam c = camera(idx, ph, s.z); vec4 fx = c.fx;
+  float pOn = flag(2.0);
+  vec2 q0 = qOf(point, c);
+  float wP = 0.0; vec2 warp = vec2(0);
+  if (ptr.w > 0.5) {
+    float live = (1.0 - clamp(ptr.z, 0.0, 1.0)) * pOn;
+    vec2 d = q0 - qOf(ptr.xy, c);
+    float w = live * exp(-dot(d, d) / 0.035);
+    wP = max(wP, w); warp += d * (0.06 * w);
+  }
+  vec3 rd = rayOf(q0 + warp, c);
+  Pl P = plane(c.ro, c.D, rd);
+  float b = P.b, fb = max(fwidth(b), 1e-4), xb = xOfB(b);
+  vec4 ex = exitAt(xb);
+  Cr k0 = crossing(P, xb, ex.x, 0.0), k1 = crossing(P, xb, ex.x, 1.0), k2 = crossing(P, xb, ex.x, 2.0);
+  float lod0 = min(fwidth(log(max(k0.r, 1.0))), 1.0), lod1 = min(fwidth(log(max(k1.r, 1.0))), 1.0), lod2 = min(fwidth(log(max(k2.r, 1.0))), 1.0);
+  float tl = time * 1.6, wf = 1.0 - abs(1.0 - mod(tl, 18.0) / 9.0);
+  float t1 = mod(tl, 18.0) * (1.0 - 0.6 * wP), t2 = mod(tl + 9.0, 18.0) * (1.0 - 0.6 * wP);
+  vec4 a0 = emit(k0, lod0, density(k0, lod0, t1, t2, wf), wP);
+  vec4 a1 = emit(k1, lod1, density(k1, lod1, t1, t2, wf), wP);
+  vec4 a2 = emit(k2, lod2, 0.5, wP);
+  float T0 = 1.0 - a0.a, T1 = T0 * (1.0 - a1.a), T = T1 * (1.0 - a2.a);
+  vec3 col = a0.rgb + a1.rgb * T0 + a2.rgb * T1;
+  float gl = glow;
+  float zl = clamp(log2(scale), -2.5, 0.0);
+  float lvW = 3.5 + zl, lvF = max(1.5 + zl, 0.5);
+  vec2 bt = vec2(11.3) * exp2(zl) / vec2(textureSize(bloomT, 0));
+  vec3 wide = textureLod(bloomT, uv + bt, lvW).rgb + textureLod(bloomT, uv - bt, lvW).rgb + textureLod(bloomT, uv + vec2(bt.x, -bt.y), lvW).rgb + textureLod(bloomT, uv + vec2(-bt.x, bt.y), lvW).rgb;
+  float open = smoothstep(BC - fb, BC + fb, b);
+  col += (textureLod(bloomT, uv, lvF).rgb * 0.12 + wide * 0.035) * (gl * (0.3 + 0.7 * open));
+  float ring = exp(-max(b - BC, 0.0) / max(0.02, fb * 1.2)) * smoothstep(BC - fb, BC + fb, b);
+  col += tint(1.2) * (ring * 1.4 * T * gl * power());
+  vec3 dOut = normalize(P.e1 * cos(ex.x) + P.e2 * sin(ex.x));
+  float foot = max(length(fwidth(dOut)), 1e-5);
+  float pixA = c.th / max(size.y * 0.5, 1.0);
+  float mu = pixA / max(min(length(dFdx(dOut)), length(dFdy(dOut))), 1e-7);
+  float soft = clamp(2.5 / mu, 0.15, 1.0);
+  float stars = starLayer(dOut, 70.0, 0.11, foot) + starLayer(dOut, 23.0, 0.035, foot) * 1.6;
+  float tw = h3(floor(dOut.x * 70.0), floor(dOut.y * 70.0), floor(dOut.z * 70.0) + 5.0);
+  vec3 sky = mix(vec3(1.0, 0.82, 0.62), vec3(0.75, 0.85, 1.0), tw) * (stars * soft * flag(1.0));
+  vec3 sd = normalize(c.ro * (-60.0 / c.D) + c.rc * ((ph - 0.5) * 2.0 * fx.z) + c.uc * 3.5);
+  float ds = length(dOut - sd), rho = 0.026;
+  float limb = sqrt(max(1.0 - (ds * ds) / (rho * rho), 0.0));
+  float comp = (smoothstep(rho, rho * 0.85, ds) * (0.55 + 0.45 * limb) * 4.0 + (0.00045 / (ds * ds + 0.0004)) * gl) * fx.y;
+  sky += vec3(1.0, 0.9, 0.76) * comp;
+  col += sky * (T * open);
+  float mu0 = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(col, mix(vec3(mu0), col, 0.45) * 0.7, muted());
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  vec3 ice = mix(vec3(0.36, 0.48, 0.66) * lum, vec3(0.82, 0.9, 1.0) * lum, smoothstep(0.1, 1.2, lum));
+  col = mix(col, ice * 1.1, flag(8.0));
+  float fl = fill, lip = b - BC;
+  float halo = exp(-max(lip, 0.0) / 0.3) * smoothstep(-0.03, 0.03, lip);
+  vec3 gt = mix(mix(vec3(0.3, 0.95, 0.55), vec3(1.0, 0.68, 0.22), smoothstep(0.55, 0.65, fl)), vec3(1.0, 0.22, 0.16), smoothstep(0.97, 1.03, fl));
+  float pulse = fl > 1.0 ? 0.7 + 0.3 * sin(time * 2.4) : 1.0;
+  float gA = halo * T * 0.26 * pulse * flag(4.0), light = flag(16.0);
+  col += gt * (gA * (1.0 - light));
+  vec3 ec = col * (exposure * fx.x);
+  vec3 tm = clamp((ec * (ec * 2.51 + 0.03)) / (ec * (ec * 2.43 + 0.59) + 0.14), 0.0, 1.0);
+  vec3 o = pow(tm, vec3(0.4545)) * fade;
+  vec3 neg0 = mix(o, vec3(1) - o, light);
+  float ink = clamp(gA * 4.0 * light, 0.0, 0.9);
+  vec3 neg = mix(neg0, gt * 0.5, ink);
+  float dith = (h3(floor(point.x) + 0.5, floor(point.y) + 0.5, floor(time * 60.0)) - 0.5) / 255.0;
+  outColor = vec4(neg + dith, 1.0);
+}`
+
+// SHOTS, as in hooks/hole-shader.ts
+const SHOTS = [
+  [24, 84, 0.25, 0.4], [-7, 0, 0.04, 0], [1, 0, 0, 0],
+  [26, 60, 0.3, 0.42], [-12, 0, 0, 40], [1, 0, 0, 0],
+  [26, 9, 0.6, 0.56], [0, 0, 0, 0], [1.05, 0, 0, 0],
+  [6.2, 75, 0.12, 0.8], [-4, 0, -0.14, 35], [0.75, 0, 0, 0],
+  [30, 78, 0.08, 0.38], [-5, 0, 0.02, 200], [1, 1, 18, 0],
+]
+
+function program(src) {
+  const vs = gl.createShader(gl.VERTEX_SHADER)
+  gl.shaderSource(vs, '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0,1);}'); gl.compileShader(vs)
+  const fs = gl.createShader(gl.FRAGMENT_SHADER)
+  gl.shaderSource(fs, src); gl.compileShader(fs)
+  if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) { document.title = 'ERR ' + gl.getShaderInfoLog(fs); throw new Error(gl.getShaderInfoLog(fs)) }
+  const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs)
+  gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr)
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { document.title = 'ERR link ' + gl.getProgramInfoLog(pr); throw new Error('link') }
+  return pr
+}
+function target(w, h, fmt, filter, mips) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t)
+  const levels = mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1
+  gl.texStorage2D(gl.TEXTURE_2D, levels, fmt, w, h)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : filter)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
+  return { t, fb, w, h, mips }
+}
+
+function gemini() {
+  const x = new XMLHttpRequest(); x.open('GET', 'reference-gemini.glsl', false); x.send()
+  const pr = program(x.responseText.replace(/^\/\/[^\n]*\n/, ''))
+  const u = n => gl.getUniformLocation(pr, n)
+  return t => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(pr)
+    gl.uniform2f(u('u_resolution'), W, H); gl.uniform1f(u('u_time'), t)
+    gl.uniform2f(u('u_mouse'), num('mx', -10), num('my', -10))
+    gl.uniform1f(u('u_click_time'), num('clicktime', 0)); gl.uniform2f(u('u_click_pos'), 0.5, 0.5)
+    gl.uniform1f(u('u_context'), num('fill', 0.4)); gl.uniform1f(u('u_cold_cache'), num('cold', 0))
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  }
+}
+
+function ours() {
+  const F32 = LIN32 ? gl.RGBA32F : gl.RGBA16F
+  const orbit = target(512, 128, F32, gl.NEAREST), exit = target(512, 1, F32, gl.NEAREST)
+  const streams = target(4, 1, gl.RGBA32F, gl.NEAREST)
+  const BW = Math.max(1, Math.round(W / 4)), BH = Math.max(1, Math.round(H / 4))
+  const bloom = target(BW, BH, gl.RGBA16F, gl.LINEAR, true)
+  const presses = (Q.get('clicks') || '').split(';').filter(Boolean).map(s => s.split(',').map(parseFloat))
+  const pace = num('pace', 1)
+  const vals = { play: num('play', num('seq', 1) + 6 * pace), fill: num('fill', 0.4), flags: num('flags', 7),
+    doppler: num('doppler', 0.35), disk: num('disk', 0), exposure: num('exposure', 1), scale: num('scale', 1), glow: num('glow', 1) }
+  const comp = (Q.get('composer') || '0,0,0,0').split(',').map(parseFloat)
+  const inputs = [orbit, exit, streams, bloom]
+  const names = ['orbitT', 'exitT', 'streamsT', 'bloomT']
+  const pass = (pr, tgt, t) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tgt ? tgt.fb : null)
+    gl.viewport(0, 0, tgt ? tgt.w : W, tgt ? tgt.h : H)
+    gl.useProgram(pr)
+    const u = n => gl.getUniformLocation(pr, n)
+    gl.uniform2f(u('size'), W, H); gl.uniform1f(u('time'), t)
+    for (const [k, d] of Object.entries(vals)) gl.uniform1f(u(k), d)
+    gl.uniform4fv(u('SHOTS'), new Float32Array(SHOTS.flat()))
+    gl.uniform4f(u('ptr'), num('px', -1e4), H - num('py', -1e4), 0, Q.has('px') ? 1 : 0)
+    const pv = new Float32Array(16)
+    presses.slice(0, 4).forEach((k, i) => { pv[i*4] = k[0]; pv[i*4+1] = H - k[1]; pv[i*4+2] = k[2]; pv[i*4+3] = 1 })
+    gl.uniform4fv(u('press'), pv)
+    gl.uniform4f(u('composer'), comp[0], comp[1], comp[2], comp[3])
+    gl.uniform2f(u('bsize'), BW, BH)
+    // each input on its own unit; never the pass's own target
+    inputs.forEach((tx, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx === tgt ? null : tx.t); gl.uniform1i(u(names[i]), i)
+    })
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    if (tgt && tgt.mips) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tgt.t); gl.generateMipmap(gl.TEXTURE_2D) }
+  }
+  const P = { orbit: program(ORBIT), exit: program(EXIT), streams: program(STREAMS), bloom: program(BLOOM), hole: program(HOLE) }
+  return t => {
+    pass(P.orbit, orbit, t); pass(P.exit, exit, t); pass(P.streams, streams, t)
+    pass(P.bloom, bloom, t); pass(P.hole, null, t)
+  }
+}
+
+const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf)
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW)
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+
+const pace0 = num('pace', 1)
+const T0 = Q.has('t') ? num('t', 12) : num('ph', 0.5) * (48 / [0.6, 1, 1.6][pace0]) * 3
+const frame = Q.get('which') === 'gemini' ? gemini() : ours()
+const bench = num('bench', 0)
+const px1 = new Uint8Array(4)
+if (bench > 0) {
+  frame(T0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1)
+  const ms = []
+  for (let i = 0; i < bench; i++) {
+    const a = performance.now()
+    frame(T0 + i / 30); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1)
+    ms.push(performance.now() - a)
+  }
+  ms.sort((a, b) => a - b)
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info')
+  const gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '?'
+  const el = document.getElementById('r'); el.style.display = 'block'
+  el.textContent = `BENCH ${W}x${H} median ${ms[ms.length >> 1].toFixed(2)} ms, min ${ms[0].toFixed(2)} ms, f32lin ${LIN32}, gpu ${gpu}`
+} else {
+  frame(T0)
+}
+if (!document.title.startsWith('ERR')) document.title = 'done'
+</script>
+</body>
+</html>

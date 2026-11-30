@@ -1,0 +1,104 @@
+{
+  "name": "event-horizon",
+  "version": "0.1.0",
+  "description": "A supermassive black hole behind the Claude desktop app: light rays traced through curved spacetime on the GPU, a glowing accretion disk lensed into its double arch, a thin photon ring and lensed stars, under a dark glass theme. The pointer slows time around it; a click feeds it a stream of matter. Released 2026-11-30.",
+  "author": { "name": "Olivier BERTHIER Msc" },
+  "license": "MIT",
+  "userConfig": {
+    "palette": {
+      "type": "string",
+      "title": "Palette",
+      "description": "Colors of the conversation over the scene, each with a dark and a light half. accretion: warm brown-black, ivory text, amber-gold accent, serif headings. horizon: neutral graphite, cool white text, pale gold accent; the black hole is the only color. blueshift: blue-black, electric-blue accent. ember: ash-black, infrared-red and copper accent, serif headings.",
+      "options": ["accretion", "horizon", "blueshift", "ember"],
+      "default": "accretion"
+    },
+    "mode": {
+      "type": "string",
+      "title": "Light or dark",
+      "description": "auto follows the app's light or dark mode. dark always shows the black hole on black space. light always shows its negative: a pale plate with the disk in deep ink. In auto the glass is the app's own (a tint is one color for both modes); dark and light tint it to the palette.",
+      "options": ["auto", "dark", "light"],
+      "default": "auto"
+    },
+    "disk": {
+      "type": "string",
+      "title": "Disk colors",
+      "description": "Colors of the accretion disk. accretion: amber to white-gold. quasar: electric blue, white and violet, a hotter disk. hawking: dim infrared red, embers and ash, an old quiet hole. singularity: silver and white on pure black.",
+      "options": ["accretion", "quasar", "hawking", "singularity"],
+      "default": "accretion"
+    },
+    "intensity": {
+      "type": "string",
+      "title": "Intensity",
+      "description": "normal: full colors. muted: softer, less saturated colors and a dimmer scene, for a backdrop that stays out of the way.",
+      "options": ["normal", "muted"],
+      "default": "normal"
+    },
+    "doppler": {
+      "type": "string",
+      "title": "Doppler beaming",
+      "description": "off: both sides of the disk equally bright, the cinematic look. soft: a gentle lean. physical: the side turning toward you much brighter and bluer, as relativity predicts.",
+      "options": ["off", "soft", "physical"],
+      "default": "off"
+    },
+    "sequence": {
+      "type": "string",
+      "title": "Sequence",
+      "description": "cycle plays the five views in turn, fading through black; or hold one: equatorial (the disk nearly edge-on, its far side bent over and under the shadow), inclined, polar (from above), grazing (close to the photon sphere), eclipse (a companion star passing behind the hole).",
+      "options": ["cycle", "equatorial", "inclined", "polar", "grazing", "eclipse"],
+      "default": "cycle"
+    },
+    "pace": {
+      "type": "string",
+      "title": "Pace",
+      "description": "How long each view lasts: slow (~80 s), normal (~48 s), fast (~30 s).",
+      "options": ["slow", "normal", "fast"],
+      "default": "normal"
+    },
+    "glow": {
+      "type": "string",
+      "title": "Glow",
+      "description": "Strength of the light scattered round the disk and the photon ring.",
+      "options": ["soft", "normal", "strong"],
+      "default": "normal"
+    },
+    "brightness": {
+      "type": "string",
+      "title": "Brightness",
+      "description": "Overall brightness of the scene behind the conversation. Lower it if text is hard to read.",
+      "options": ["dim", "normal", "bright"],
+      "default": "normal"
+    },
+    "scale": {
+      "type": "string",
+      "title": "Black Hole Size Scaling",
+      "description": "Size of the black hole on screen (the camera moves back, the lens never widens): large is the framing as designed, medium ~0.7x, small half (default), smaller ~0.35x, tiny a quarter.",
+      "options": ["large", "medium", "small", "smaller", "tiny"],
+      "default": "small"
+    },
+    "veil": {
+      "type": "string",
+      "title": "Glass",
+      "description": "How much the dark glass behind the conversation dims the scene (the blur stays the same): transparent lets ~70% of the picture through, clear ~55% (default), normal ~38%, frosted ~22%.",
+      "options": ["transparent", "clear", "normal", "frosted"],
+      "default": "clear"
+    },
+    "gauge": {
+      "type": "boolean",
+      "title": "Context gauge",
+      "description": "A glow hugging the black hole's shadow takes the color of the context against the thread's relaunch threshold (Opus ~250K, Sonnet ~200K, Haiku 70%): green, amber from 60%, red past it with a slow pulse.",
+      "default": true
+    },
+    "pointer": {
+      "type": "boolean",
+      "title": "Pointer effects",
+      "description": "Time slows round the pointer: the disk turns slower and reddens there. A click feeds the hole a stream of matter that spirals in and vanishes at the horizon (up to four at once).",
+      "default": true
+    },
+    "stars": {
+      "type": "boolean",
+      "title": "Stars",
+      "description": "Faint stars in the black, bent by the hole's gravity.",
+      "default": true
+    }
+  }
+}

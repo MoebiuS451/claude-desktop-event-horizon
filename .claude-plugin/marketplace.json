@@ -1,0 +1,6 @@
+{
+  "name": "event-horizon",
+  "description": "Marketplace for the event-horizon plugin: a supermassive black hole with gravitational lensing behind the Claude desktop app; the pointer slows time, a click feeds it matter.",
+  "owner": { "name": "MoebiuS451" },
+  "plugins": [{ "name": "event-horizon", "source": "./", "author": { "name": "Olivier BERTHIER Msc" }, "homepage": "https://github.com/MoebiuS451/event-horizon", "category": "appearance" }]
+}
