@@ -2,7 +2,7 @@
 
 *[Version française](README.fr.md)*
 
-![A supermassive black hole with its lensed accretion disk, photon ring and bent stars, the context gauge glowing green round the shadow](docs/preview.png?v=2026-11-30)
+![Four views of the mod, in a 2x2 grid: a dark conversation over the black hole, a light conversation over the negative scene, a close-up of the lensed disk and photon ring, and an eclipse with the companion star bent into arcs](docs/preview.png?v=2026-11-30b)
 
 A Claude Code mod that puts a supermassive black hole behind the Claude desktop app. Light rays are traced
 through curved spacetime on the GPU, pixel by pixel: a thin accretion disk bent into its double arch over and

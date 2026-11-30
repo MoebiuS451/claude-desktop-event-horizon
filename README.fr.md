@@ -2,7 +2,7 @@
 
 *[English version](README.md) (fait foi)*
 
-![Un trou noir supermassif avec son disque d'accrétion lentillé, son anneau de photons et les étoiles déviées, la jauge de contexte en vert autour de l'ombre](docs/preview.png?v=2026-11-30)
+![Quatre vues du mod en grille 2 x 2 : une conversation sombre devant le trou noir, une conversation claire devant la scène en négatif, un gros plan du disque lentillé et de l'anneau de photons, et une éclipse où l'étoile compagne est déformée en arcs](docs/preview.png?v=2026-11-30b)
 
 Un mod Claude Code qui place un trou noir supermassif derrière l'app Claude pour ordinateur. Les rayons
 lumineux sont tracés dans l'espace-temps courbe sur le GPU, pixel par pixel : un fin disque d'accrétion courbé
