@@ -1,111 +1,169 @@
 # Event Horizon
 
-*[English version](README.md) (fait foi)*
+[![Licence : MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-event-horizon)
+[![Mod Claude Code](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
+[![Version](https://img.shields.io/badge/version-0.1.3-blue.svg)](.claude-plugin/plugin.json)
+[![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#installation)
+[![Clair + sombre](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#clair-et-sombre)
 
-![Quatre vues du mod en grille 2 x 2 : une conversation sombre devant le trou noir, une conversation claire devant la scène en négatif, un gros plan du disque lentillé et de l'anneau de photons, et une éclipse où l'étoile compagne est déformée en arcs](docs/preview.png?v=2026-11-30b)
+*Un trou noir supermassif derrière l'app Claude pour ordinateur, sa lumière courbée par l'espace-temps.* Un mod Claude Code.
 
-Un mod Claude Code qui place un trou noir supermassif derrière l'app Claude pour ordinateur. Les rayons
-lumineux sont tracés dans l'espace-temps courbe sur le GPU, pixel par pixel : un fin disque d'accrétion courbé
-en double arche au-dessus et au-dessous de l'ombre, un anneau de photons très fin, et des étoiles déviées par la
-gravité du trou. La conversation s'affiche sur un verre sombre par-dessus.
+[English](README.md) (fait foi) | Français
 
-Cinq vues s'enchaînent lentement, chacune par un fondu au noir : **equatorial, inclined, polar, grazing,
-eclipse** (une étoile compagnon passe derrière le trou, déformée en arcs puis en anneau complet).
+![Quatre vues du mod en grille 2 x 2 : une conversation sombre devant le trou noir, une conversation claire devant la scène en négatif, un gros plan du disque lentillé et de l'anneau de photons, et une éclipse où l'étoile compagnon est déformée en arcs](docs/preview.png?v=2026-12-01)
 
-Le pointeur ralentit le temps autour de lui : le disque tourne plus lentement et rougit localement. Un clic
-lance un flux de matière qui spirale vers le trou et disparaît à l'horizon ; jusqu'à quatre à la fois.
+![Le trou noir en mouvement : la vue équatoriale, le disque qui tourne](docs/preview-animated.gif?v=2026-12-01)
 
-## Installation
-
-Dans un terminal, avec Claude Code 2.1.275 ou ultérieur :
-
-```sh
-claude plugin marketplace add MoebiuS451/claude-desktop-event-horizon
-claude plugin install event-horizon@event-horizon
-```
-
-Ou, à l'invite de Claude Code : `/plugin marketplace add MoebiuS451/claude-desktop-event-horizon`, puis
-`/plugin install event-horizon@event-horizon`.
-
-Démarrez ensuite une nouvelle session dans l'app Claude. Un autre mod qui dessine l'arrière-plan entre en
-concurrence avec celui-ci : le désactiver d'abord.
-
-Mises à jour : une marketplace tierce ne se met pas à jour seule par défaut. L'activer avec
-`"autoUpdate": true` sur la marketplace, ou lancer `claude plugin marketplace update event-horizon` à la main.
-
-## Réglages
-
-`claude plugin configure event-horizon@event-horizon`, ou les réglages de plugin de l'app.
-
-| Réglage | Valeurs | Défaut | Effet |
-| --- | --- | --- | --- |
-| `palette` | `accretion`, `horizon`, `blueshift`, `ember` | `accretion` | Couleurs de la conversation, chacune avec une moitié sombre et une claire : brun-noir chaud, texte ivoire, accent or ambré, titres à empattements ; graphite neutre, accent or pâle ; bleu-noir, accent bleu électrique ; noir cendré, accent rouge infrarouge et cuivre, titres à empattements |
-| `mode` | `auto`, `dark`, `light` | `auto` | `auto` suit le mode clair ou sombre de l'app ; `dark` montre toujours le trou sur l'espace noir ; `light` montre toujours son négatif, un fond pâle avec le disque en encre profonde |
-| `disk` | `accretion`, `quasar`, `hawking`, `singularity` | `accretion` | Couleurs du disque : ambre à blanc doré ; bleu électrique, blanc et violet ; rouge infrarouge terne et cendres ; argent et blanc sur noir pur |
-| `intensity` | `normal`, `muted` | `normal` | `muted` : couleurs plus douces et moins saturées, scène plus sombre |
-| `doppler` | `off`, `soft`, `physical` | `physical` | Effet Doppler : les deux côtés du disque aussi lumineux ; une légère inclinaison ; le côté qui s'approche beaucoup plus lumineux et bleu, comme le prévoit la relativité |
-| `sequence` | `cycle`, `equatorial`, `inclined`, `polar`, `grazing`, `eclipse` | `cycle` | Jouer les cinq vues à tour de rôle, ou en figer une |
-| `pace` | `slow`, `normal`, `fast` | `normal` | Environ 80, 48 ou 30 secondes par vue |
-| `glow` | `soft`, `normal`, `strong` | `normal` | Lumière diffusée autour du disque et de l'anneau de photons |
-| `brightness` | `dim`, `normal`, `bright` | `normal` | Luminosité générale de la scène derrière le texte |
-| `scale` | `large`, `medium`, `small`, `smaller`, `tiny` | `small` | Taille du trou à l'écran : 1, ~0,7, 0,5, ~0,35, 0,25 du cadrage prévu (la caméra recule, l'objectif ne s'élargit jamais) |
-| `veil` | `transparent`, `clear`, `normal`, `frosted` | `clear` | Combien le verre sombre derrière la conversation atténue la scène : environ 70 %, 55 %, 38 %, 22 % de l'image passent |
-| `gauge` | `true`, `false` | `true` | Jauge de contexte (voir ci-dessous) |
-| `pointer` | `true`, `false` | `true` | Dilatation du temps sous le pointeur, flux de matière au clic |
-| `stars` | `true`, `false` | `true` | Étoiles discrètes, déviées par la gravité du trou |
-
-## Fonctionnement
-
-Le shader intègre à chaque image l'équation de l'orbite de la lumière dans l'espace-temps de Schwarzschild, dans
-de petites tables indexées par paramètre d'impact, puis y cherche le rayon de chaque pixel. On obtient l'ombre,
-l'anneau de photons (lumière qui a fait le tour du trou), le disque vu des deux côtés du trou à la fois et la
-déformation du champ d'étoiles, sans boucle d'intégration par pixel.
-
-- **Jauge de contexte** : une lueur qui épouse l'ombre prend la couleur du contexte par rapport au seuil de
-  relance du fil (Opus ~250K, Sonnet ~200K, Haiku 70 %) : verte, ambre dès 60 %, rouge au-delà avec une lente
-  pulsation.
-- **Cache froid** : après une heure sans requête dans le fil (durée de vie du cache de prompt), toute la scène
-  subit un décalage vers le rouge : elle sombre dans un rouge de braise, avec un léger halo rouge autour de
-  l’ombre (encre rouge sur papier pâle en mode clair). Elle retrouve ses couleurs à la requête suivante.
-- **Mode clair** : la scène devient un négatif photographique, en suivant automatiquement le mode de l'app. Le
-  mod le détecte par le fond du SVG fixe, qui devient blanc en mode clair et que lit le shader. Le réglage
-  `mode` permet de forcer sombre ou clair.
-
-## Prérequis et performances
-
-L'app Claude pour ordinateur, avec un GPU qui joue les shaders de thème. Pire cas du validateur : environ 9 ms
-par image sur un GPU rapide ; mesuré sur une RTX 2080 : 1,4-1,6 ms en 720p et 3,4-4,2 ms en 1440p. Sur un GPU
-faible, sous Reduce Motion, ou quand les shaders sont désactivés, l'app affiche l'image fixe (un SVG vectoriel).
-Indisponible sur mobile : les apps mobiles Claude n'installent pas de plugins.
+**L'essayer dans un navigateur** : [web-version/index.html](web-version/index.html) fait tourner le même shader en direct dans une page, avec le pointeur, en suivant le mode clair ou sombre du système ([l'ouvrir directement](https://raw.githack.com/MoebiuS451/claude-desktop-event-horizon/main/web-version/index.html)).
 
 ## Ce que fait le mod
 
-| Hook | Effet |
-| --- | --- |
-| `session.start` | Pose le thème : couleurs, styles de messages, verre devant l'arrière-plan |
-| `session.measure` | Lit la taille du contexte, pour la jauge |
-| `turn.step` | Note l'heure de chaque requête du fil principal (cache froid) dans le stockage propre du mod |
-| `ui.render` sur `Backdrop` | Dessine le shader du trou noir par-dessus l'image fixe |
+- **La lumière tracée dans l'espace-temps courbe.** À chaque image, le GPU intègre l'orbite de la lumière dans l'espace-temps de Schwarzschild : un fin disque d'accrétion courbé en double arche au-dessus et au-dessous de l'ombre, un anneau de photons très fin, et des étoiles déviées par la gravité du trou.
+- **Cinq vues**, enchaînées lentement en fondu au noir : **equatorial, inclined, polar, grazing, eclipse** (une étoile compagnon passe derrière le trou, déformée en arcs puis en anneau complet). Ou une seule, tenue.
+- **Le mode clair ou sombre de l'app, suivi** (voir [Clair et sombre](#clair-et-sombre)) : en mode clair, la scène devient son négatif photographique.
+- **Quatre chartes** pour la conversation devant la scène, chacune avec une moitié sombre et une claire, sur un verre à transparence réglable.
+- **La jauge de contexte.** Un halo collé à l'ombre prend la couleur du contexte du fil rapporté à son seuil de relance (Opus ~250K, Sonnet ~200K, Haiku 70 % de la fenêtre) : vert, ambre dès 60 %, rouge au-delà avec une pulsation lente. Elle n'affiche aucun chiffre ; `/event-horizon` sans argument donne le contexte réel, en milliers de tokens.
+- **Cache froid.** Après une heure sans requête (la durée de vie du cache de prompt), toute la scène passe au décalage vers le rouge : un rouge de braise sourd avec un léger halo rouge autour de l'ombre (encre rouge sur papier pâle en mode clair). La requête suivante rend les couleurs.
+- **Le pointeur.** Le temps ralentit autour de lui : le disque y tourne moins vite et rougit. Un clic lance un flux de matière qui spirale vers le trou et disparaît à l'horizon, jusqu'à quatre à la fois.
 
-Aucun accès réseau, aucun `eval`, aucun processus. Seul accès fichier : la date de dernière modification (jamais
-le contenu) du transcript du fil, via `$.fs.stat`, pour détecter un cache froid. Seul état conservé : le
-stockage propre du mod (`$.store`).
+## La conversation devant le trou noir
 
-## Fabrication
+Maquettes du fil dans chaque charte, sombre et claire, sur un vrai rendu de la scène (la mise en page de l'app diffère dans le détail) :
 
-- `hooks/hole-shader.ts` : le shader (TypeScript pour `claude-code/shader`).
-- `hooks/register.tsx` : le thème et l'arrière-plan.
-- `hooks/scene.ts` : l'image SVG fixe.
-- `tools/eh-preview.html`, `tools/eh-shoot.ps1` : une copie WebGL du shader pour rendre des images hors de
-  l'app avec Edge sans tête.
+![Les quatre chartes (accretion, horizon, blueshift, ember), sombres en haut et claires en bas](docs/mockup-palettes.png?v=2026-12-01)
+
+Les quatre réglages du verre, de `transparent` à `frosted`, en sombre et en clair (charte accretion) :
+
+![Le verre derrière la conversation : transparent, clear, normal, frosted, en sombre et en clair](docs/mockup-glass.png?v=2026-12-01)
+
+## Installation
+
+Prérequis : Claude Code 2.1.275 ou ultérieur, par l'app Claude pour ordinateur ou par le CLI, et un GPU qui joue les shaders de thème. Le dépôt est public : aucun compte GitHub n'est nécessaire. Le plugin s'appelle `event-horizon` ; sa marketplace est ce dépôt, `MoebiuS451/claude-desktop-event-horizon`.
+
+### Dans l'app Claude pour ordinateur (onglet Code)
+
+`/plugin` ne fonctionne pas dans la zone de saisie de l'app : installer par les menus.
+
+1. Cliquer sur **+** à côté de la zone de saisie, puis **Plugins**.
+2. Choisir **Add marketplace** et saisir `MoebiuS451/claude-desktop-event-horizon`.
+3. Choisir **Add plugin**, puis **event-horizon**, et accepter la portée utilisateur.
+4. Quitter complètement l'app (y compris son icône de la zone de notification) et la rouvrir : chaque fil garde la version du plugin avec laquelle il a démarré.
+
+### Dans un terminal (PowerShell, ou un shell sous macOS ou Linux)
+
+1. Ajouter la marketplace :
+
+```
+claude plugin marketplace add MoebiuS451/claude-desktop-event-horizon
+```
+
+2. Installer le plugin (portée utilisateur) :
+
+```
+claude plugin install event-horizon@event-horizon
+```
+
+3. Vérifier :
+
+```
+claude plugin list
+```
+
+Attendu : `event-horizon@event-horizon`, `Scope: user`, `Status: enabled`.
+
+4. Quitter complètement l'app Claude et la rouvrir, ou ouvrir une nouvelle session de terminal.
+
+Installé en portée utilisateur depuis un terminal, le mod se charge aussi dans les fils de l'app.
+
+**Dans une session Claude Code en terminal**, la même chose en une ligne : `/plugin install event-horizon --marketplace MoebiuS451/claude-desktop-event-horizon`. Avec les deux commandes `/plugin` (`/plugin marketplace add …`, puis `/plugin install …`), les envoyer **une par une** : attendre la fin de la première (répondre `y` à *Add marketplace?*) ; collées ensemble, la seconde ligne n'est pas exécutée.
+
+Un seul mod de fond à la fois : désactiver tout autre thème de fond.
+
+### Mise à jour
+
+```
+claude plugin marketplace update event-horizon
+```
+
+```
+claude plugin update event-horizon@event-horizon
+```
+
+Puis redémarrer l'app. Le bouton **Update** de la page du plugin dans l'app compare avec la copie locale de la marketplace, pas avec GitHub : il reste grisé tant que la première commande ci-dessus n'a pas tourné.
+
+### Mises à jour automatiques
+
+Pour une marketplace tierce, les mises à jour automatiques sont désactivées par défaut. Pour les activer, fusionner dans `~/.claude/settings.json` (`%USERPROFILE%\.claude\settings.json` sous Windows) :
+
+```json
+{
+  "env": { "FORCE_AUTOUPDATE_PLUGINS": "1" },
+  "extraKnownMarketplaces": {
+    "event-horizon": {
+      "source": { "source": "github", "repo": "MoebiuS451/claude-desktop-event-horizon" },
+      "autoUpdate": true
+    }
+  }
+}
+```
+
+`FORCE_AUTOUPDATE_PLUGINS` est nécessaire avec l'app pour ordinateur, qui lance Claude Code avec les mises à jour automatiques désactivées.
+
+### Désinstallation
+
+```
+claude plugin uninstall event-horizon@event-horizon
+```
+
+## Réglages
+
+Deux voies pour les modifier :
+
+1. **La boîte de dialogue des réglages.** App pour ordinateur : cliquer sur **+** à côté de la zone de saisie, **Plugins**, puis **event-horizon** et ses réglages ; enregistrer, puis ouvrir un nouveau fil. Session en terminal : `/plugin`, **Installed**, **event-horizon**, **Configure**. Depuis un shell : `claude plugin configure event-horizon@event-horizon`. Claude Code les conserve et les applique à chaque nouveau fil.
+2. **La commande, en direct.** Dans n'importe quel fil, `/event-horizon` liste les réglages, leurs valeurs courantes et le contexte du fil ; `/event-horizon <réglage> <valeur>` en change un immédiatement, par exemple `/event-horizon sequence eclipse`, `/event-horizon palette blueshift`, `/event-horizon veil frosted`. Le mod garde ce choix d'un fil à l'autre, et il prime sur la boîte de dialogue jusqu'à `/event-horizon reset`. Deux aperçus ne valent que pour le fil : `/event-horizon cold on` (le cache froid) et `/event-horizon fill 1.05` (la jauge au-delà du seuil). La commande fonctionne aussi là où l'app n'affiche pas de page de réglages, comme pour un mod chargé le temps d'une session.
+
+| Réglage (nom dans la commande) | Valeurs (défaut en gras) | Effet |
+| :-- | :-- | :-- |
+| Charte (`palette`) | **accretion**, horizon, blueshift, ember | La conversation, chaque charte avec une moitié sombre et une claire. accretion : brun-noir chaud, texte ivoire, accent ambre-or, titres serif. horizon : graphite neutre, accent or pâle ; le trou noir est la seule couleur. blueshift : noir bleuté, accent bleu électrique. ember : noir de cendre, accent rouge infrarouge et cuivre, titres serif. |
+| Clair ou sombre (`mode`) | **auto**, dark, light | auto suit l'app. dark montre toujours le trou sur l'espace noir, light toujours son négatif ; tous deux teintent le verre à la charte. |
+| Couleurs du disque (`disk`) | **accretion**, quasar, hawking, singularity | accretion : de l'ambre à l'or blanc. quasar : bleu électrique, blanc et violet. hawking : rouge infrarouge sourd et cendre. singularity : argent et blanc sur noir pur. |
+| Intensité (`intensity`) | **normal**, muted | muted : couleurs plus douces, moins saturées, scène plus sombre. |
+| Effet Doppler (`doppler`) | off, soft, **physical** | physical : le côté qui vient vers vous bien plus lumineux et plus bleu, comme le prévoit la relativité. soft : une légère dissymétrie. off : les deux côtés également lumineux, l'aspect cinéma. |
+| Séquence (`sequence`) | **cycle**, equatorial, inclined, polar, grazing, eclipse | Les cinq vues à tour de rôle, ou une seule tenue. |
+| Rythme (`pace`) | slow, **normal**, fast | Environ 80, 48 ou 30 secondes par vue. |
+| Halo (`glow`) | soft, **normal**, strong | La lumière diffusée autour du disque et de l'anneau de photons. |
+| Luminosité (`brightness`) | dim, **normal**, bright | Luminosité générale de la scène derrière le texte. |
+| Taille (`scale`) | large, medium, **small**, smaller, tiny | Taille du trou à l'écran : 1, ~0,7, 0,5, ~0,35, 0,25 du cadrage d'origine (la caméra recule, la lentille ne s'élargit jamais). |
+| Verre (`veil`) | transparent, **clear**, normal, frosted | À quel point le verre assombrit la scène derrière la conversation : environ 70 %, 55 %, 38 %, 22 % de l'image transparaît (voir les maquettes ci-dessus). |
+| Jauge de contexte (`gauge`) | **on**, off | Le halo coloré autour de l'ombre. |
+| Effets du pointeur (`pointer`) | **on**, off | Dilatation du temps sous le pointeur, flux de matière au clic. |
+| Étoiles (`stars`) | **on**, off | De faibles étoiles, déviées par la gravité du trou. |
+
+Dans la boîte de dialogue, les trois interrupteurs sont des cases à cocher ; dans la commande, ils prennent `on` ou `off`.
+
+### Clair et sombre
+
+Avec `mode` à **auto** (le défaut), le mod suit le mode clair ou sombre choisi dans l'app et n'en impose jamais un : en sombre, le trou noir sur l'espace noir ; en clair, son négatif photographique, une plaque pâle où le disque est d'encre profonde. Changer le mode de l'app change la scène aussitôt, sans redémarrage. Chaque charte a sa moitié sombre et sa moitié claire ; en auto, le verre est celui de l'app (une teinte est une seule couleur pour les deux modes). `dark` ou `light` force un mode quel que soit celui de l'app, avec un verre teinté à la charte.
+
+## Fonctionnement
+
+`hooks/hole-shader.ts` est écrit dans le langage de shader de l'app et contrôlé par `claude plugin validate`. À chaque image, deux petits buffers intègrent l'équation d'orbite de la lumière dans l'espace-temps de Schwarzschild (RK4 en angle) par paramètre d'impact, une table de croisements de 512 × 128 et une table de directions de sortie de 512 × 1 ; l'image y lit ensuite le rayon de chaque pixel. On obtient ainsi l'ombre, l'anneau de photons (la lumière qui a fait le tour du trou), le disque vu des deux côtés du trou à la fois et la déformation du champ d'étoiles, sans boucle d'intégration par pixel. Un buffer en quart de résolution avec mipmaps donne le halo, un petit buffer les flux de matière. Le pire cas du validateur est d'environ 9 ms par image sur un GPU rapide ; mesuré sur une RTX 2080 : 1,4-1,6 ms en 720p, 3,4-4,2 ms en 1440p. Les GPU faibles affichent à la place une image vectorielle fixe (`hooks/scene.ts`), de même qu'avec Reduce Motion. Le shader apprend le mode clair ou sombre de l'app en lisant un coin de cette image, dont le fond suit le mode. Les apps mobiles Claude n'installent pas de plugins.
+
+`hooks/register.tsx` construit le thème avec `makeColors`, mesure le contexte par rapport au seuil de relance, répond à `/event-horizon`, et garde l'heure de la dernière requête par session, ainsi que les réglages de la commande, dans le stockage propre du mod (`$.store`). Il lit la date de modification du transcript de la session (jamais son contenu), et ne fait aucun appel réseau, ne lance aucun processus, n'écrit aucun fichier.
+
+`tools/eh-preview.html` est une copie WebGL2 du shader pour des rendus hors de l'app : `eh-shoot.ps1` photographie une image dans Edge sans tête, `mockups.ps1` produit les maquettes ci-dessus avec `mockup.html` et `tile.py`, et `make-web.ps1` en tire `web-version/index.html`.
 
 ## Crédits et licence
 
-- Physique : propagation de la lumière dans la métrique de Schwarzschild (Karl Schwarzschild, 1916) ; le disque,
-  l'anneau de photons et la lentille sont rendus à partir de cette géométrie. Aucune donnée, image ni code tiers
-  n'est embarqué.
-- `hooks/make-colors.js` : utilitaire de couleurs issu de la skill plugin-authoring de Claude Code.
+- Auteur : **Olivier BERTHIER Msc** ([MoebiuS451](https://github.com/MoebiuS451)).
+- Code : MIT, © Olivier BERTHIER Msc 2026. Voir [LICENSE](LICENSE).
+- Physique : propagation de la lumière dans la métrique de Schwarzschild (Karl Schwarzschild, 1916) ; le disque, l'anneau de photons et la lentille sont rendus à partir de cette géométrie. Aucune donnée, image ni code tiers n'est embarqué ; aucune image ni aucun nom de film n'est utilisé.
+- `hooks/make-colors.js` : utilitaire de couleurs de la skill plugin-authoring de Claude Code.
 
-Code : MIT, Copyright (c) 2026 Olivier BERTHIER Msc (MoebiuS451).
+## Liens
 
-Réalisé avec Claude Code.
+- Dépôt : [MoebiuS451/claude-desktop-event-horizon](https://github.com/MoebiuS451/claude-desktop-event-horizon)
+- Version web en direct : [web-version/index.html](web-version/index.html)
+- Autres thèmes Claude desktop du même auteur : [claude-desktop-fourfiveone](https://github.com/MoebiuS451/claude-desktop-fourfiveone), [claude-desktop-blue-marble](https://github.com/MoebiuS451/claude-desktop-blue-marble), [claude-desktop-matrix-rain](https://github.com/MoebiuS451/claude-desktop-matrix-rain)
+- Claude Code : [plugins](https://code.claude.com/docs/en/plugins), [marketplaces de plugins](https://code.claude.com/docs/en/plugin-marketplaces), [découvrir des plugins](https://code.claude.com/docs/en/discover-plugins)

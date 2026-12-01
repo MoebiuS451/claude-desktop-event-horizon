@@ -20,7 +20,7 @@ import type { Buffer, int as Int, vec2 as V2, vec3 as V3 } from 'claude-code/sha
 const v = values({
   play: [0, 17],     // sequence + 6 x pace. sequence: 0 cycle, 1 equatorial, 2 inclined, 3 polar, 4 grazing, 5 eclipse; pace 0 slow, 1 normal, 2 fast
   fill: [0, 1.2],    // context vs relaunch threshold: glow hugging the shadow, green <0.6, amber 0.6-1, red pulsing >1
-  flags: [0, 31],    // +1 stars, +2 pointer effects, +4 context gauge, +8 cold cache, +16 light mode (photographic negative)
+  flags: [0, 63],    // +1 stars, +2 pointer effects, +4 context gauge, +8 cold cache, +16 light mode forced (photographic negative), +32 dark mode forced
   doppler: [0, 1],   // 0 symmetric cinematic, 1 physical
   disk: [0, 7],      // palette (0 accretion, 1 quasar, 2 hawking, 3 singularity) + 4 x muted
   exposure: [0.3, 1.5],
@@ -574,9 +574,9 @@ const hole = picture(px => {
   const gt = vec3(mix(mix(vec3(0.3, 0.95, 0.55), vec3(1.0, 0.68, 0.22), smoothstep(0.55, 0.65, fl)), vec3(1.0, 0.22, 0.16), smoothstep(0.97, 1.03, fl)))
   const pulse = fl > 1 ? 0.7 + 0.3 * sin(time * 2.4) : 1
   const gA = halo * T * 0.26 * pulse * flag(4)
-  // Light mode: forced by the mod (+16), or read off the still picture under the
-  // shader, whose ground turns white when the app shows light (scene.ts)
-  const light = max(flag(16), step(0.5, scene.sample(vec2(0.004, 0.004)).r))
+  // Light mode: forced by the mod (+16 light, +32 dark), or read off the still
+  // picture under the shader, whose ground turns white when the app shows light (scene.ts)
+  const light = max(flag(16), step(0.5, scene.sample(vec2(0.004, 0.004)).r)) * (1 - flag(32))
   col = vec3(col + gt * (gA * (1 - light)))
 
   // Filmic tone map, display gamma, the fade, dither; light mode is the negative

@@ -243,50 +243,93 @@ export const register: Register = (on, options) => {
   const pick = (table: Record<string, number>, key: unknown, fallback: number) =>
     typeof key === 'string' ? (table[key] ?? fallback) : fallback
 
-  const gaugeOn = options.gauge !== false
+  // The settings, overridden by /event-horizon (kept in the store across sessions):
+  // a mod loaded for a session has no settings page, and the command lets anyone
+  // try every look without reinstalling.
+  const CHOICES: Record<string, readonly string[]> = {
+    palette: Object.keys(PALETTES),
+    mode: ['auto', 'dark', 'light'],
+    disk: Object.keys(DISK),
+    intensity: Object.keys(INTENSITY),
+    doppler: Object.keys(DOPPLER),
+    sequence: Object.keys(SEQUENCE),
+    pace: Object.keys(PACE),
+    glow: Object.keys(GLOW),
+    brightness: Object.keys(BRIGHTNESS),
+    scale: Object.keys(SCALE),
+    veil: Object.keys(VEIL),
+    gauge: ['on', 'off'],
+    pointer: ['on', 'off'],
+    stars: ['on', 'off'],
+  }
+  let tune: Record<string, string> = {}
+  // Preview only, never stored: force the cold cache, or a context fill (0 to 1.2)
+  let coldForce: number | undefined
+  let fillForce: number | undefined
+  const opt = (k: string): unknown => tune[k] ?? options[k]
+  const isOn = (k: string) => opt(k) !== false && opt(k) !== 'off'
 
   // Context against the relaunch threshold: 0 to 1, then up to 1.2 past it. No
-  // figure before the first reply or right after a compaction: 0.
+  // figure before the first reply or right after a compaction: 0. The gauge is a
+  // color only; the command reports the real context, in thousands of tokens.
   let fill = 0
+  let tokens: number | undefined
+  let at = 250_000
   const measure = async (model: () => Promise<string>, ctx: { tokens?: number; window: number }): Promise<boolean> => {
-    const next = ctx.tokens === undefined ? 0 : Math.min(ctx.tokens / relaunchAt(await model(), ctx.window), 1.2)
+    at = relaunchAt(await model(), ctx.window)
+    tokens = ctx.tokens
+    const next = ctx.tokens === undefined ? 0 : Math.min(ctx.tokens / at, 1.2)
     const moved = Math.abs(next - fill) > 0.004
     fill = next
     return moved
   }
-  if (gaugeOn) {
-    on('session.measure', async ($, e, next) => {
-      if (e.changed.includes('context') && (await measure(() => $.session.model(), e.context))) {
-        $.ui.invalidate('ui.render')
-      }
-      return next(e)
-    })
-  }
+  on('session.measure', async ($, e, next) => {
+    if (e.changed.includes('context') && (await measure(() => $.session.model(), e.context)) && isOn('gauge')) {
+      $.ui.invalidate('ui.render')
+    }
+    return next(e)
+  })
 
-  const paletteKey = typeof options.palette === 'string' && PALETTES[options.palette] ? options.palette : 'accretion'
-  const palette = PALETTES[paletteKey] ?? ACCRETION
-  const half = (LIGHT[paletteKey] ?? LIGHT.accretion) as LightHalf
-  const mode: Mode = options.mode === 'dark' || options.mode === 'light' ? options.mode : 'auto'
-  const { base, look, problems } = themeOf(palette, half, pick(VEIL, options.veil, 0.45), mode)
-
-  const tuning = {
-    // Sequence and pace share one value (a shader takes 8 at most)
-    play: pick(SEQUENCE, options.sequence, 0) + 6 * pick(PACE, options.pace, 1),
-    // Disk palette and intensity share one value: palette + 4 x muted
-    disk: pick(DISK, options.disk, 0) + 4 * pick(INTENSITY, options.intensity, 0),
-    doppler: pick(DOPPLER, options.doppler, 1),
-    glow: pick(GLOW, options.glow, 1),
-    exposure: pick(BRIGHTNESS, options.brightness, 0.85),
-    scale: pick(SCALE, options.scale, 0.5),
-    // Switches in one value: +1 stars, +2 pointer, +4 context gauge; +8 cold cache
-    // is added when drawing (+16, light mode, is reserved for the light theme).
-    flags: (options.stars === false ? 0 : 1) + (options.pointer === false ? 0 : 2) + (gaugeOn ? 4 : 0),
+  let problems: string[] = []
+  let base: ThemeSetArgs = {}
+  let look: ThemeSetArgs = {}
+  let tuning = { play: 6, disk: 0, doppler: 1, glow: 1, exposure: 0.85, scale: 0.5, flags: 7 }
+  const rebuild = () => {
+    const pk = opt('palette')
+    const paletteKey = typeof pk === 'string' && PALETTES[pk] ? pk : 'accretion'
+    const palette = PALETTES[paletteKey] ?? ACCRETION
+    const half = (LIGHT[paletteKey] ?? LIGHT.accretion) as LightHalf
+    const mode: Mode = opt('mode') === 'dark' || opt('mode') === 'light' ? (opt('mode') as Mode) : 'auto'
+    const t = themeOf(palette, half, pick(VEIL, opt('veil'), 0.45), mode)
+    base = t.base
+    look = t.look
+    problems = t.problems
+    tuning = {
+      // Sequence and pace share one value (a shader takes 8 at most)
+      play: pick(SEQUENCE, opt('sequence'), 0) + 6 * pick(PACE, opt('pace'), 1),
+      // Disk palette and intensity share one value: palette + 4 x muted
+      disk: pick(DISK, opt('disk'), 0) + 4 * pick(INTENSITY, opt('intensity'), 0),
+      doppler: pick(DOPPLER, opt('doppler'), 1),
+      glow: pick(GLOW, opt('glow'), 1),
+      exposure: pick(BRIGHTNESS, opt('brightness'), 0.85),
+      scale: pick(SCALE, opt('scale'), 0.5),
+      // Switches in one value: +1 stars, +2 pointer, +4 context gauge; +16 light and
+      // +32 dark when the mode is forced (auto reads the app's mode off the still
+      // picture); +8 cold cache is added when drawing.
+      flags:
+        (isOn('stars') ? 1 : 0) +
+        (isOn('pointer') ? 2 : 0) +
+        (isOn('gauge') ? 4 : 0) +
+        (mode === 'light' ? 16 : 0) +
+        (mode === 'dark' ? 32 : 0),
+    }
   }
+  rebuild()
 
   // Cold cache: no main-thread request for the cache's lifetime (1 h), as in
-  // matrix-rain and blue-marble. The scene then turns blue-grey. The last request's
-  // time is kept per session in $.store, so a thread reopened after a long pause
-  // shows cold at once.
+  // matrix-rain and blue-marble. The scene then turns to a redshift. The last
+  // request's time is kept per session in $.store, so a thread reopened after a
+  // long pause shows cold at once.
   const CACHE_TTL = 3_600_000
   const KEEP = 3 * 86_400_000
   let lastAt: number | undefined
@@ -330,12 +373,20 @@ export const register: Register = (on, options) => {
   }).catch(($, e, next) => next(e))
 
   on('session.start', async ($, e, next) => {
-    if (gaugeOn) {
-      try {
-        await measure(() => $.session.model(), (await $.session.usage()).context)
-      } catch (error) {
-        $.ui.log(String(error))
+    try {
+      const saved = await $.store.get('tune')
+      if (saved && typeof saved === 'object') {
+        tune = saved as Record<string, string>
+        rebuild()
       }
+      await $.command.register({ name: 'event-horizon', description: 'Event Horizon: change the black hole and palettes now. /event-horizon <setting> <value>, /event-horizon reset; with nothing, lists them.' })
+    } catch (error) {
+      $.ui.log(String(error))
+    }
+    try {
+      await measure(() => $.session.model(), (await $.session.usage()).context)
+    } catch (error) {
+      $.ui.log(String(error))
     }
     try {
       const now = await $.clock.now()
@@ -393,6 +444,52 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
+  // /event-horizon: lists the settings, sets one (kept), resets them; `cold` and
+  // `fill` preview the cold cache and the context gauge (this session only).
+  on('command.run', { command: 'event-horizon' }, async ($, e) => {
+    const [key = '', value = ''] = e.args.trim().toLowerCase().split(/\s+/)
+    const kilo = (t: number) => `${Math.round(t / 1000)}K`
+    const show = () =>
+      Object.entries(CHOICES)
+        .map(([k, vs]) => `${k}: ${opt(k) === true ? 'on' : opt(k) === false ? 'off' : String(opt(k) ?? '(default)')}  [${vs.join(', ')}]`)
+        .concat([
+          `cold: ${coldForce === undefined ? 'auto' : coldForce ? 'on' : 'off'}  [auto, on, off]`,
+          `fill: ${fillForce ?? 'auto'}  [auto, 0 to 1.2; 1 = the relaunch threshold]`,
+          `context: ${tokens === undefined ? 'no figure yet' : `${kilo(tokens)} tokens`} of a ${kilo(at)} relaunch threshold`,
+        ])
+        .join('\n')
+    let text: string
+    if (key === '') {
+      text = `Event Horizon settings (/event-horizon <setting> <value>, /event-horizon reset):\n${show()}`
+    } else if (key === 'reset') {
+      tune = {}
+      coldForce = undefined
+      fillForce = undefined
+      text = 'Back to the plugin settings.'
+    } else if (key === 'cold') {
+      coldForce = value === 'on' ? 1 : value === 'off' ? 0 : undefined
+      text = `Cold cache: ${value === 'on' || value === 'off' ? value : 'auto'}.`
+    } else if (key === 'fill') {
+      const n = Number(value)
+      fillForce = value === 'auto' || value === '' || !Number.isFinite(n) ? undefined : Math.min(Math.max(n, 0), 1.2)
+      text = fillForce === undefined ? 'Context gauge: live.' : `Context gauge previewed at ${Math.round(fillForce * 100)}% of the ${kilo(at)} relaunch threshold (as if the context were ${kilo(fillForce * at)}).`
+    } else if (CHOICES[key]?.includes(value)) {
+      tune = { ...tune, [key]: value }
+      text = `${key}: ${value}.`
+    } else {
+      return { text: `Unknown: ${key} ${value}. ${key in CHOICES ? `Values: ${CHOICES[key]?.join(', ')}.` : `Settings: ${Object.keys(CHOICES).join(', ')}, cold, fill, reset.`}` }
+    }
+    rebuild()
+    try {
+      await $.store.set('tune', tune)
+      await $.theme.set(look)
+    } catch (error) {
+      $.ui.log(String(error))
+    }
+    $.ui.invalidate('ui.render')
+    return { text }
+  })
+
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
     if (e.surface !== 'desktop' && e.surface !== 'mobile') {
       return next(e)
@@ -401,7 +498,7 @@ export const register: Register = (on, options) => {
     // The shader draws the whole scene; the still picture shows alone under Reduce
     // Motion, on an app without shaders, or when the shader is refused.
     return (
-      <Shader module="./hole-shader.ts" values={{ ...tuning, fill, flags: tuning.flags + cold * 8 }}>
+      <Shader module="./hole-shader.ts" values={{ ...tuning, fill: fillForce ?? fill, flags: tuning.flags + (coldForce ?? cold) * 8 }}>
         <Svg source={HOLE_STILL} alt="A black hole: a black disk ringed by a thin bright line, a glowing amber disk of matter seen edge-on, its far side bent over and under the shadow" />
       </Shader>
     )
