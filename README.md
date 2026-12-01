@@ -1,9 +1,8 @@
-# Event Horizon
-
+# Desktop Event Horizon
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-event-horizon)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.3-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.4-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#install)
 [![Light + dark](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#light-and-dark)
 
@@ -23,7 +22,7 @@ English | [Français](README.fr.md)
 - **Five views**, cycling slowly and fading through black: **equatorial, inclined, polar, grazing, eclipse** (a companion star passing behind the hole is lensed into arcs, then a full ring). Or hold one.
 - **The app's light or dark mode, followed** (see [Light and dark](#light-and-dark)): in light mode the scene becomes its photographic negative.
 - **Four palettes** for the conversation over the scene, each with a dark and a light half, on a glass of adjustable transparency.
-- **The context gauge.** A glow hugging the shadow takes the color of the thread's context against its relaunch threshold (Opus ~250K, Sonnet ~200K, Haiku 70% of the window): green, amber from 60%, red past it with a slow pulse. It shows no figure; `/event-horizon` with no argument reports the real context, in thousands of tokens.
+- **The context gauge.** A glow hugging the shadow takes the color of the thread's context against its relaunch threshold (Opus ~250K, Sonnet ~200K, Haiku 70% of the window): green, amber from 60%, red past it with a slow pulse. It shows no figure; `/desktop-event-horizon` with no argument reports the real context, in thousands of tokens.
 - **Cold cache.** After an hour without a request (the prompt cache's lifetime) the whole scene is redshifted: a dim ember red with a faint red glow round the shadow (red ink on pale paper in light mode). The next request brings the colors back.
 - **The pointer.** Time slows round it: the disk turns slower and reddens there. A click feeds the hole a tidal stream of matter that spirals in and vanishes at the horizon, up to four at once.
 
@@ -39,7 +38,7 @@ The four glass settings, from `transparent` to `frosted`, in dark and light (acc
 
 ## Install
 
-Requirements: Claude Code 2.1.275 or later, through the Claude desktop app or the CLI, and a GPU that plays theme shaders. The repository is public: no GitHub account is needed. The plugin is named `event-horizon`; its marketplace is this repository, `MoebiuS451/claude-desktop-event-horizon`.
+Requirements: Claude Code 2.1.275 or later, through the Claude desktop app or the CLI, and a GPU that plays theme shaders. The repository is public: no GitHub account is needed. The plugin is named `desktop-event-horizon`; its marketplace is this repository, `MoebiuS451/claude-desktop-event-horizon`.
 
 ### In the Claude desktop app (Code tab)
 
@@ -47,7 +46,7 @@ Requirements: Claude Code 2.1.275 or later, through the Claude desktop app or th
 
 1. Click **+** next to the prompt box, then **Plugins**.
 2. Choose **Add marketplace** and enter `MoebiuS451/claude-desktop-event-horizon`.
-3. Choose **Add plugin**, then **event-horizon**, and accept the user scope.
+3. Choose **Add plugin**, then **desktop-event-horizon**, and accept the user scope.
 4. Quit the app completely (including its notification-area icon) and reopen it: each thread keeps the plugin version it started with.
 
 ### In a terminal (PowerShell, or a shell on macOS or Linux)
@@ -61,7 +60,7 @@ claude plugin marketplace add MoebiuS451/claude-desktop-event-horizon
 2. Install the plugin (user scope):
 
 ```
-claude plugin install event-horizon@event-horizon
+claude plugin install desktop-event-horizon@desktop-event-horizon
 ```
 
 3. Check:
@@ -70,24 +69,24 @@ claude plugin install event-horizon@event-horizon
 claude plugin list
 ```
 
-Expected: `event-horizon@event-horizon`, `Scope: user`, `Status: enabled`.
+Expected: `desktop-event-horizon@desktop-event-horizon`, `Scope: user`, `Status: enabled`.
 
 4. Quit the Claude app completely and reopen it, or start a new terminal session.
 
 Installed at the user scope from a terminal, the mod also loads in the desktop app's threads.
 
-**Inside a Claude Code terminal session**, the same in one line: `/plugin install event-horizon --marketplace MoebiuS451/claude-desktop-event-horizon`. If you use the two `/plugin` commands instead (`/plugin marketplace add …`, then `/plugin install …`), send them **one at a time**: wait for the first to finish (answer `y` to *Add marketplace?*); pasted together, the second line is not run.
+**Inside a Claude Code terminal session**, the same in one line: `/plugin install desktop-event-horizon --marketplace MoebiuS451/claude-desktop-event-horizon`. If you use the two `/plugin` commands instead (`/plugin marketplace add …`, then `/plugin install …`), send them **one at a time**: wait for the first to finish (answer `y` to *Add marketplace?*); pasted together, the second line is not run.
 
 Use one background mod at a time: turn off any other background theme.
 
 ### Update
 
 ```
-claude plugin marketplace update event-horizon
+claude plugin marketplace update desktop-event-horizon
 ```
 
 ```
-claude plugin update event-horizon@event-horizon
+claude plugin update desktop-event-horizon@desktop-event-horizon
 ```
 
 Then restart the app. The **Update** button on the plugin's page in the desktop app compares with the local copy of the marketplace, not with GitHub: it stays greyed out until the first command above has run.
@@ -100,7 +99,7 @@ For a third-party marketplace, automatic updates are off by default. To turn the
 {
   "env": { "FORCE_AUTOUPDATE_PLUGINS": "1" },
   "extraKnownMarketplaces": {
-    "event-horizon": {
+    "desktop-event-horizon": {
       "source": { "source": "github", "repo": "MoebiuS451/claude-desktop-event-horizon" },
       "autoUpdate": true
     }
@@ -113,15 +112,15 @@ For a third-party marketplace, automatic updates are off by default. To turn the
 ### Uninstall
 
 ```
-claude plugin uninstall event-horizon@event-horizon
+claude plugin uninstall desktop-event-horizon@desktop-event-horizon
 ```
 
 ## Settings
 
 Two ways to change them:
 
-1. **The settings dialog.** Desktop app: click **+** next to the prompt box, **Plugins**, then **event-horizon** and its settings; save, then start a new thread. Terminal session: `/plugin`, **Installed**, **event-horizon**, **Configure**. From a shell: `claude plugin configure event-horizon@event-horizon`. These are kept by Claude Code and apply to every new thread.
-2. **The command, live.** In any thread, `/event-horizon` lists the settings, their current values and the thread's context; `/event-horizon <setting> <value>` changes one at once, for example `/event-horizon sequence eclipse`, `/event-horizon palette blueshift`, `/event-horizon veil frosted`. The change is kept by the mod across threads and overrides the dialog until `/event-horizon reset`. Two previews last for the thread only: `/event-horizon cold on` (the cold cache) and `/event-horizon fill 1.05` (the gauge past the threshold). The command also works where the app shows no settings page, such as a mod loaded for one session.
+1. **The settings dialog.** Desktop app: click **+** next to the prompt box, **Plugins**, then **desktop-event-horizon** and its settings; save, then start a new thread. Terminal session: `/plugin`, **Installed**, **desktop-event-horizon**, **Configure**. From a shell: `claude plugin configure desktop-event-horizon@desktop-event-horizon`. These are kept by Claude Code and apply to every new thread.
+2. **The command, live.** In any thread, `/desktop-event-horizon` lists the settings, their current values and the thread's context; `/desktop-event-horizon <setting> <value>` changes one at once, for example `/desktop-event-horizon sequence eclipse`, `/desktop-event-horizon palette blueshift`, `/desktop-event-horizon veil frosted`. The change is kept by the mod across threads and overrides the dialog until `/desktop-event-horizon reset`. Two previews last for the thread only: `/desktop-event-horizon cold on` (the cold cache) and `/desktop-event-horizon fill 1.05` (the gauge past the threshold). The command also works where the app shows no settings page, such as a mod loaded for one session.
 
 | Setting (command name) | Values (default in bold) | What it does |
 | :-- | :-- | :-- |
@@ -150,7 +149,7 @@ With `mode` at **auto** (the default) the mod follows the light or dark mode cho
 
 `hooks/hole-shader.ts` is written in the app's shader language and checked by `claude plugin validate`. Each frame two small buffers integrate the orbit equation of light in Schwarzschild spacetime (RK4 in the angle) by impact parameter, a 512 × 128 table of crossings and a 512 × 1 table of exit directions; the picture then looks each pixel's ray up in them. That gives the shadow, the photon ring (light that has circled the hole), the disk seen on both sides of the hole at once and the distortion of the starfield, without a per-pixel integration loop. A quarter-resolution mipmapped buffer gives the halo, a small one the matter streams. The validator's worst case is about 9 ms a frame on a fast GPU; measured on an RTX 2080: 1.4-1.6 ms at 720p, 3.4-4.2 ms at 1440p. Weak GPUs show a still vector picture instead (`hooks/scene.ts`), as does Reduce Motion. The shader learns the app's light or dark mode by reading a corner of that picture, whose ground follows the mode. The Claude mobile apps do not install plugins.
 
-`hooks/register.tsx` builds the theme with `makeColors`, measures the context against the relaunch threshold, answers `/event-horizon`, and keeps the time of the last request per session, and the command's settings, in the mod's own store (`$.store`). It reads the modification time of the session transcript (never its content), and makes no network call, runs no process, writes no file.
+`hooks/register.tsx` builds the theme with `makeColors`, measures the context against the relaunch threshold, answers `/desktop-event-horizon`, and keeps the time of the last request per session, and the command's settings, in the mod's own store (`$.store`). It reads the modification time of the session transcript (never its content), and makes no network call, runs no process, writes no file.
 
 `tools/eh-preview.html` is a WebGL2 copy of the shader for renders outside the app: `eh-shoot.ps1` shoots a frame in headless Edge, `mockups.ps1` renders the mockups above through `mockup.html` and `tile.py`, and `make-web.ps1` builds `web-version/index.html` from it.
 

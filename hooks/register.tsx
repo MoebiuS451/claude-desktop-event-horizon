@@ -145,7 +145,7 @@ type Mode = 'auto' | 'dark' | 'light'
 // dark or light forces that mode, with its own tinted glass and raw colors.
 function themeOf(p: Palette, l: LightHalf, veil: number, mode: Mode): { base: ThemeSetArgs; look: ThemeSetArgs; problems: string[] } {
   const { theme, problems } = makeColors({
-    label: `Event Horizon · ${p.label}`,
+    label: `Desktop Event Horizon · ${p.label}`,
     ...(mode === 'auto' ? {} : { only: mode }),
     roles: { accent: p.accent, danger: p.danger, success: p.success, warning: p.warning, pro: p.pro },
     dark: {
@@ -243,7 +243,7 @@ export const register: Register = (on, options) => {
   const pick = (table: Record<string, number>, key: unknown, fallback: number) =>
     typeof key === 'string' ? (table[key] ?? fallback) : fallback
 
-  // The settings, overridden by /event-horizon (kept in the store across sessions):
+  // The settings, overridden by /desktop-event-horizon (kept in the store across sessions):
   // a mod loaded for a session has no settings page, and the command lets anyone
   // try every look without reinstalling.
   const CHOICES: Record<string, readonly string[]> = {
@@ -379,7 +379,7 @@ export const register: Register = (on, options) => {
         tune = saved as Record<string, string>
         rebuild()
       }
-      await $.command.register({ name: 'event-horizon', description: 'Event Horizon: change the black hole and palettes now. /event-horizon <setting> <value>, /event-horizon reset; with nothing, lists them.' })
+      await $.command.register({ name: 'desktop-event-horizon', description: 'Desktop Event Horizon: change the black hole and palettes now. /desktop-event-horizon <setting> <value>, /desktop-event-horizon reset; with nothing, lists them.' })
     } catch (error) {
       $.ui.log(String(error))
     }
@@ -444,9 +444,9 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  // /event-horizon: lists the settings, sets one (kept), resets them; `cold` and
+  // /desktop-event-horizon: lists the settings, sets one (kept), resets them; `cold` and
   // `fill` preview the cold cache and the context gauge (this session only).
-  on('command.run', { command: 'event-horizon' }, async ($, e) => {
+  on('command.run', { command: 'desktop-event-horizon' }, async ($, e) => {
     const [key = '', value = ''] = e.args.trim().toLowerCase().split(/\s+/)
     const kilo = (t: number) => `${Math.round(t / 1000)}K`
     const show = () =>
@@ -460,7 +460,7 @@ export const register: Register = (on, options) => {
         .join('\n')
     let text: string
     if (key === '') {
-      text = `Event Horizon settings (/event-horizon <setting> <value>, /event-horizon reset):\n${show()}`
+      text = `Desktop Event Horizon settings (/desktop-event-horizon <setting> <value>, /desktop-event-horizon reset):\n${show()}`
     } else if (key === 'reset') {
       tune = {}
       coldForce = undefined
