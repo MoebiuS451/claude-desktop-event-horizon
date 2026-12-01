@@ -20,11 +20,11 @@ and a tidal stream of matter spirals in and vanishes at the horizon; up to four 
 In a terminal, with Claude Code 2.1.275 or later:
 
 ```sh
-claude plugin marketplace add MoebiuS451/event-horizon
+claude plugin marketplace add MoebiuS451/claude-desktop-event-horizon
 claude plugin install event-horizon@event-horizon
 ```
 
-Or, at the Claude Code prompt: `/plugin marketplace add MoebiuS451/event-horizon`, then
+Or, at the Claude Code prompt: `/plugin marketplace add MoebiuS451/claude-desktop-event-horizon`, then
 `/plugin install event-horizon@event-horizon`.
 
 Then start a new session in the Claude desktop app. Another mod that draws the backdrop competes with this

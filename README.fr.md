@@ -20,11 +20,11 @@ lance un flux de matière qui spirale vers le trou et disparaît à l'horizon ; 
 Dans un terminal, avec Claude Code 2.1.275 ou ultérieur :
 
 ```sh
-claude plugin marketplace add MoebiuS451/event-horizon
+claude plugin marketplace add MoebiuS451/claude-desktop-event-horizon
 claude plugin install event-horizon@event-horizon
 ```
 
-Ou, à l'invite de Claude Code : `/plugin marketplace add MoebiuS451/event-horizon`, puis
+Ou, à l'invite de Claude Code : `/plugin marketplace add MoebiuS451/claude-desktop-event-horizon`, puis
 `/plugin install event-horizon@event-horizon`.
 
 Démarrez ensuite une nouvelle session dans l'app Claude. Un autre mod qui dessine l'arrière-plan entre en
