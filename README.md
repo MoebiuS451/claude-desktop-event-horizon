@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-event-horizon)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.4-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.5-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#install)
 [![Light + dark](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#light-and-dark)
 
@@ -14,7 +14,7 @@ English | [Français](README.fr.md)
 
 ![The black hole in motion: the equatorial view, the disk turning](docs/preview-animated.gif?v=2026-12-01)
 
-**Try it in a browser**: [web-version/index.html](web-version/index.html) runs the same shader live in a page, with the pointer, following your system's light or dark mode ([open it directly](https://raw.githack.com/MoebiuS451/claude-desktop-event-horizon/main/web-version/index.html)).
+**Try it in a browser**: [web-version/index.html](https://raw.githack.com/MoebiuS451/claude-desktop-event-horizon/main/web-version/index.html) runs the same shader live in a page, with the pointer, dark by default (`?mode=light` for the light mode, `?mode=auto` to follow the system).
 
 ## What it does
 
@@ -124,8 +124,8 @@ Two ways to change them:
 
 | Setting (command name) | Values (default in bold) | What it does |
 | :-- | :-- | :-- |
-| Palette (`palette`) | **accretion**, horizon, blueshift, ember | The conversation, each with a dark and a light half. accretion: warm brown-black, ivory text, amber-gold accent, serif headings. horizon: neutral graphite, pale gold accent; the black hole is the only color. blueshift: blue-black, electric-blue accent. ember: ash-black, infrared-red and copper accent, serif headings. |
 | Light or dark (`mode`) | **auto**, dark, light | auto follows the app. dark always shows the hole on black space, light always its negative; both tint the glass to the palette. |
+| Palette (`palette`) | **accretion**, horizon, blueshift, ember | The conversation, each with a dark and a light half. accretion: warm brown-black, ivory text, amber-gold accent, serif headings. horizon: neutral graphite, pale gold accent; the black hole is the only color. blueshift: blue-black, electric-blue accent. ember: ash-black, infrared-red and copper accent, serif headings. |
 | Disk colors (`disk`) | **accretion**, quasar, hawking, singularity | accretion: amber to white-gold. quasar: electric blue, white and violet. hawking: dim infrared red and ash. singularity: silver and white on pure black. |
 | Intensity (`intensity`) | **normal**, muted | muted: softer, less saturated colors and a dimmer scene. |
 | Doppler beaming (`doppler`) | off, soft, **physical** | physical: the side turning toward you much brighter and bluer, as relativity predicts. soft: a gentle lean. off: both sides equally bright, the cinematic look. |
@@ -163,6 +163,6 @@ With `mode` at **auto** (the default) the mod follows the light or dark mode cho
 ## Links
 
 - Repository: [MoebiuS451/claude-desktop-event-horizon](https://github.com/MoebiuS451/claude-desktop-event-horizon)
-- Live web version: [web-version/index.html](web-version/index.html)
+- Live web version: [web-version/index.html](https://raw.githack.com/MoebiuS451/claude-desktop-event-horizon/main/web-version/index.html)
 - Other Claude desktop themes by the same author: [claude-desktop-fourfiveone](https://github.com/MoebiuS451/claude-desktop-fourfiveone), [claude-desktop-blue-marble](https://github.com/MoebiuS451/claude-desktop-blue-marble), [claude-desktop-matrix-rain](https://github.com/MoebiuS451/claude-desktop-matrix-rain)
 - Claude Code: [plugins](https://code.claude.com/docs/en/plugins), [plugin marketplaces](https://code.claude.com/docs/en/plugin-marketplaces), [discover plugins](https://code.claude.com/docs/en/discover-plugins)

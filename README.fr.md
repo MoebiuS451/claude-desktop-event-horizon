@@ -2,7 +2,7 @@
 [![Licence : MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-event-horizon)
 [![Mod Claude Code](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.4-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.5-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#installation)
 [![Clair + sombre](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#clair-et-sombre)
 
@@ -14,7 +14,7 @@
 
 ![Le trou noir en mouvement : la vue équatoriale, le disque qui tourne](docs/preview-animated.gif?v=2026-12-01)
 
-**L'essayer dans un navigateur** : [web-version/index.html](web-version/index.html) fait tourner le même shader en direct dans une page, avec le pointeur, en suivant le mode clair ou sombre du système ([l'ouvrir directement](https://raw.githack.com/MoebiuS451/claude-desktop-event-horizon/main/web-version/index.html)).
+**L'essayer dans un navigateur** : [web-version/index.html](https://raw.githack.com/MoebiuS451/claude-desktop-event-horizon/main/web-version/index.html) fait tourner le même shader en direct dans une page, avec le pointeur, en mode sombre par défaut (`?mode=light` pour le mode clair, `?mode=auto` pour suivre le système).
 
 ## Ce que fait le mod
 
@@ -124,8 +124,8 @@ Deux voies pour les modifier :
 
 | Réglage (nom dans la commande) | Valeurs (défaut en gras) | Effet |
 | :-- | :-- | :-- |
-| Charte (`palette`) | **accretion**, horizon, blueshift, ember | La conversation, chaque charte avec une moitié sombre et une claire. accretion : brun-noir chaud, texte ivoire, accent ambre-or, titres serif. horizon : graphite neutre, accent or pâle ; le trou noir est la seule couleur. blueshift : noir bleuté, accent bleu électrique. ember : noir de cendre, accent rouge infrarouge et cuivre, titres serif. |
 | Clair ou sombre (`mode`) | **auto**, dark, light | auto suit l'app. dark montre toujours le trou sur l'espace noir, light toujours son négatif ; tous deux teintent le verre à la charte. |
+| Charte (`palette`) | **accretion**, horizon, blueshift, ember | La conversation, chaque charte avec une moitié sombre et une claire. accretion : brun-noir chaud, texte ivoire, accent ambre-or, titres serif. horizon : graphite neutre, accent or pâle ; le trou noir est la seule couleur. blueshift : noir bleuté, accent bleu électrique. ember : noir de cendre, accent rouge infrarouge et cuivre, titres serif. |
 | Couleurs du disque (`disk`) | **accretion**, quasar, hawking, singularity | accretion : de l'ambre à l'or blanc. quasar : bleu électrique, blanc et violet. hawking : rouge infrarouge sourd et cendre. singularity : argent et blanc sur noir pur. |
 | Intensité (`intensity`) | **normal**, muted | muted : couleurs plus douces, moins saturées, scène plus sombre. |
 | Effet Doppler (`doppler`) | off, soft, **physical** | physical : le côté qui vient vers vous bien plus lumineux et plus bleu, comme le prévoit la relativité. soft : une légère dissymétrie. off : les deux côtés également lumineux, l'aspect cinéma. |
@@ -163,6 +163,6 @@ Avec `mode` à **auto** (le défaut), le mod suit le mode clair ou sombre choisi
 ## Liens
 
 - Dépôt : [MoebiuS451/claude-desktop-event-horizon](https://github.com/MoebiuS451/claude-desktop-event-horizon)
-- Version web en direct : [web-version/index.html](web-version/index.html)
+- Version web en direct : [web-version/index.html](https://raw.githack.com/MoebiuS451/claude-desktop-event-horizon/main/web-version/index.html)
 - Autres thèmes Claude desktop du même auteur : [claude-desktop-fourfiveone](https://github.com/MoebiuS451/claude-desktop-fourfiveone), [claude-desktop-blue-marble](https://github.com/MoebiuS451/claude-desktop-blue-marble), [claude-desktop-matrix-rain](https://github.com/MoebiuS451/claude-desktop-matrix-rain)
 - Claude Code : [plugins](https://code.claude.com/docs/en/plugins), [marketplaces de plugins](https://code.claude.com/docs/en/plugin-marketplaces), [découvrir des plugins](https://code.claude.com/docs/en/discover-plugins)
