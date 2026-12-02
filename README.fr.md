@@ -2,7 +2,7 @@
 [![Licence : MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-event-horizon)
 [![Mod Claude Code](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.6-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.7-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#installation)
 [![Clair + sombre](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#clair-et-sombre)
 
@@ -20,7 +20,7 @@
 
 - **La lumière tracée dans l'espace-temps courbe.** À chaque image, le GPU intègre l'orbite de la lumière dans l'espace-temps de Schwarzschild : un fin disque d'accrétion courbé en double arche au-dessus et au-dessous de l'ombre, un anneau de photons très fin, et des étoiles déviées par la gravité du trou.
 - **Cinq vues**, enchaînées lentement en fondu au noir : **equatorial, inclined, polar, grazing, eclipse** (une étoile compagnon passe derrière le trou, déformée en arcs puis en anneau complet). Ou une seule, tenue.
-- **Le mode clair ou sombre de l'app, suivi** (voir [Clair et sombre](#clair-et-sombre)) : en mode clair, la scène devient son négatif photographique.
+- **Le mode clair ou sombre de l'app, suivi** (voir [Clair et sombre](#clair-et-sombre)) : en mode clair, la scène devient son négatif photographique, ou s'affiche voilée sur une page blanche (`presence`).
 - **Quatre chartes** pour la conversation devant la scène, chacune avec une moitié sombre et une claire, sur un verre à transparence réglable.
 - **La jauge de contexte.** Un halo collé à l'ombre prend la couleur du contexte du fil rapporté à son seuil de relance (Opus ~250K, Sonnet ~200K, Haiku 70 % de la fenêtre) : vert, ambre dès 60 %, rouge au-delà avec une pulsation lente. Elle n'affiche aucun chiffre ; `/desktop-event-horizon` sans argument donne le contexte réel, en milliers de tokens.
 - **Cache froid.** Après une heure sans requête (la durée de vie du cache de prompt), toute la scène passe au décalage vers le rouge : un rouge de braise sourd avec un léger halo rouge autour de l'ombre (encre rouge sur papier pâle en mode clair). La requête suivante rend les couleurs.
@@ -39,14 +39,16 @@ Les quatre réglages du verre, de `transparent` à `frosted`, en sombre et en cl
 
 ## Installation
 
-Prérequis : Claude Code 2.1.275 ou ultérieur, par l'app Claude pour ordinateur ou par le CLI, et un GPU qui joue les shaders de thème. Le dépôt est public : aucun compte GitHub n'est nécessaire. Le plugin s'appelle `desktop-event-horizon` ; sa marketplace est ce dépôt, `MoebiuS451/claude-desktop-event-horizon`.
+Prérequis : Claude Code 2.1.275 ou ultérieur, par l'app Claude pour ordinateur ou par le CLI, et un GPU qui joue les shaders de thème. Le dépôt est public : aucun compte GitHub n'est nécessaire. Le plugin s'appelle `desktop-event-horizon` ; il figure, avec les autres thèmes Desktop, dans la marketplace `moebius451`, `MoebiuS451/claude-plugins`.
+
+Déjà installé depuis la marketplace propre à ce dépôt (`desktop-event-horizon@desktop-event-horizon`) ? Il continue de marcher et de se mettre à jour ; pour passer à `moebius451`, le désinstaller, puis l'installer comme ci-dessous (les réglages suivent le nom du plugin).
 
 ### Dans l'app Claude pour ordinateur (onglet Code)
 
 `/plugin` ne fonctionne pas dans la zone de saisie de l'app : installer par les menus.
 
 1. Cliquer sur **+** à côté de la zone de saisie, puis **Plugins**.
-2. Choisir **Add marketplace** et saisir `MoebiuS451/claude-desktop-event-horizon`.
+2. Choisir **Add marketplace** et saisir `MoebiuS451/claude-plugins`.
 3. Choisir **Add plugin**, puis **desktop-event-horizon**, et accepter la portée utilisateur.
 4. Quitter complètement l'app (y compris son icône de la zone de notification) et la rouvrir : chaque fil garde la version du plugin avec laquelle il a démarré.
 
@@ -55,13 +57,13 @@ Prérequis : Claude Code 2.1.275 ou ultérieur, par l'app Claude pour ordinateur
 1. Ajouter la marketplace :
 
 ```
-claude plugin marketplace add MoebiuS451/claude-desktop-event-horizon
+claude plugin marketplace add MoebiuS451/claude-plugins
 ```
 
 2. Installer le plugin (portée utilisateur) :
 
 ```
-claude plugin install desktop-event-horizon@desktop-event-horizon
+claude plugin install desktop-event-horizon@moebius451
 ```
 
 3. Vérifier :
@@ -70,24 +72,24 @@ claude plugin install desktop-event-horizon@desktop-event-horizon
 claude plugin list
 ```
 
-Attendu : `desktop-event-horizon@desktop-event-horizon`, `Scope: user`, `Status: enabled`.
+Attendu : `desktop-event-horizon@moebius451`, `Scope: user`, `Status: enabled`.
 
 4. Quitter complètement l'app Claude et la rouvrir, ou ouvrir une nouvelle session de terminal.
 
 Installé en portée utilisateur depuis un terminal, le mod se charge aussi dans les fils de l'app.
 
-**Dans une session Claude Code en terminal**, la même chose en une ligne : `/plugin install desktop-event-horizon --marketplace MoebiuS451/claude-desktop-event-horizon`. Avec les deux commandes `/plugin` (`/plugin marketplace add …`, puis `/plugin install …`), les envoyer **une par une** : attendre la fin de la première (répondre `y` à *Add marketplace?*) ; collées ensemble, la seconde ligne n'est pas exécutée.
+**Dans une session Claude Code en terminal**, la même chose en une ligne : `/plugin install desktop-event-horizon --marketplace MoebiuS451/claude-plugins`. Avec les deux commandes `/plugin` (`/plugin marketplace add …`, puis `/plugin install …`), les envoyer **une par une** : attendre la fin de la première (répondre `y` à *Add marketplace?*) ; collées ensemble, la seconde ligne n'est pas exécutée.
 
 Un seul mod de fond à la fois : désactiver tout autre thème de fond.
 
 ### Mise à jour
 
 ```
-claude plugin marketplace update desktop-event-horizon
+claude plugin marketplace update moebius451
 ```
 
 ```
-claude plugin update desktop-event-horizon@desktop-event-horizon
+claude plugin update desktop-event-horizon@moebius451
 ```
 
 Puis redémarrer l'app. Le bouton **Update** de la page du plugin dans l'app compare avec la copie locale de la marketplace, pas avec GitHub : il reste grisé tant que la première commande ci-dessus n'a pas tourné.
@@ -100,8 +102,8 @@ Pour une marketplace tierce, les mises à jour automatiques sont désactivées p
 {
   "env": { "FORCE_AUTOUPDATE_PLUGINS": "1" },
   "extraKnownMarketplaces": {
-    "desktop-event-horizon": {
-      "source": { "source": "github", "repo": "MoebiuS451/claude-desktop-event-horizon" },
+    "moebius451": {
+      "source": { "source": "github", "repo": "MoebiuS451/claude-plugins" },
       "autoUpdate": true
     }
   }
@@ -113,14 +115,14 @@ Pour une marketplace tierce, les mises à jour automatiques sont désactivées p
 ### Désinstallation
 
 ```
-claude plugin uninstall desktop-event-horizon@desktop-event-horizon
+claude plugin uninstall desktop-event-horizon@moebius451
 ```
 
 ## Réglages
 
 Deux voies pour les modifier :
 
-1. **La boîte de dialogue des réglages.** App pour ordinateur : cliquer sur **+** à côté de la zone de saisie, **Plugins**, puis **desktop-event-horizon** et ses réglages ; enregistrer, puis ouvrir un nouveau fil. Session en terminal : `/plugin`, **Installed**, **desktop-event-horizon**, **Configure**. Depuis un shell : `claude plugin configure desktop-event-horizon@desktop-event-horizon`. Claude Code les conserve et les applique à chaque nouveau fil.
+1. **La boîte de dialogue des réglages.** App pour ordinateur : cliquer sur **+** à côté de la zone de saisie, **Plugins**, puis **desktop-event-horizon** et ses réglages ; enregistrer, puis ouvrir un nouveau fil. Session en terminal : `/plugin`, **Installed**, **desktop-event-horizon**, **Configure**. Depuis un shell : `claude plugin configure desktop-event-horizon@moebius451`. Claude Code les conserve et les applique à chaque nouveau fil.
 2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-event-horizon` liste les réglages, leurs valeurs courantes et le contexte du fil ; `/desktop-event-horizon <réglage> <valeur>` en change un immédiatement, par exemple `/desktop-event-horizon sequence eclipse`, `/desktop-event-horizon palette blueshift`, `/desktop-event-horizon veil frosted`. Le mod garde ce choix d'un fil à l'autre, et il prime sur la boîte de dialogue jusqu'à `/desktop-event-horizon reset`. Deux aperçus ne valent que pour le fil : `/desktop-event-horizon cold on` (le cache froid) et `/desktop-event-horizon fill 1.05` (la jauge au-delà du seuil). `/desktop-event-horizon think demo` joue un tour de 36 s (réflexion, appels d'outils, écriture, réponse) ; `think on`, `tool`, `answer`, `off` tiennent une phase, `think auto` revient au direct. La commande fonctionne aussi là où l'app n'affiche pas de page de réglages, comme pour un mod chargé le temps d'une session.
 
 | Réglage (nom dans la commande) | Valeurs (défaut en gras) | Effet |
@@ -141,12 +143,13 @@ Deux voies pour les modifier :
 | Étoiles (`stars`) | **on**, off | De faibles étoiles, déviées par la gravité du trou. |
 | Claude au travail (`thinking`) | **on**, off | Flux aspirés pendant que Claude travaille, éclair de l'anneau de photons à chaque appel d'outil. |
 | Réponse (`answer`) | **fallback**, wave | fallback : le disque s'embrase, une dernière vague de flux retombe. wave : le disque s'embrase, une onde douce quitte l'ombre. |
+| Présence (`presence`) | **auto**, 100, 70, 50, 30, -100 | Part de la scène visible, comme si elle était en partie transparente sur le noir en sombre ou sur une page blanche en clair ; plus le chiffre est bas, plus elle est pâle et grise (en clair, l'ombre devient grise, l'espace vide est la page). auto : 100 en sombre, le négatif photographique en clair. Un chiffre s'applique aux deux modes. -100 : le négatif photographique dans les deux modes. |
 
 Dans la boîte de dialogue, les trois interrupteurs sont des cases à cocher ; dans la commande, ils prennent `on` ou `off`.
 
 ### Clair et sombre
 
-Avec `mode` à **auto** (le défaut), le mod suit le mode clair ou sombre choisi dans l'app et n'en impose jamais un : en sombre, le trou noir sur l'espace noir ; en clair, son négatif photographique, une plaque pâle où le disque est d'encre profonde. Changer le mode de l'app change la scène aussitôt, sans redémarrage. Chaque charte a sa moitié sombre et sa moitié claire ; en auto, le verre est celui de l'app (une teinte est une seule couleur pour les deux modes). `dark` ou `light` force un mode quel que soit celui de l'app, avec un verre teinté à la charte.
+Avec `mode` à **auto** (le défaut), le mod suit le mode clair ou sombre choisi dans l'app et n'en impose jamais un : en sombre, le trou noir sur l'espace noir ; en clair, son négatif photographique, une plaque pâle où le disque est d'encre profonde. `presence` le change : 100, 70, 50 ou 30 montre la scène voilée sur une page blanche en clair (sur le noir en sombre), -100 le négatif dans les deux modes. Changer le mode de l'app change la scène aussitôt, sans redémarrage. Chaque charte a sa moitié sombre et sa moitié claire ; en auto, le verre est celui de l'app (une teinte est une seule couleur pour les deux modes). `dark` ou `light` force un mode quel que soit celui de l'app, avec un verre teinté à la charte.
 
 ## Fonctionnement
 
@@ -154,7 +157,7 @@ Avec `mode` à **auto** (le défaut), le mod suit le mode clair ou sombre choisi
 
 `hooks/register.tsx` construit le thème avec `makeColors`, mesure le contexte par rapport au seuil de relance, répond à `/desktop-event-horizon`, et garde l'heure de la dernière requête par session, ainsi que les réglages de la commande, dans le stockage propre du mod (`$.store`). Il lit la date de modification du transcript de la session (jamais son contenu), et ne fait aucun appel réseau, ne lance aucun processus, n'écrit aucun fichier.
 
-`tools/eh-preview.html` est une copie WebGL2 du shader pour des rendus hors de l'app : `eh-shoot.ps1` photographie une image dans Edge sans tête, `mockups.ps1` produit les maquettes ci-dessus avec `mockup.html` et `tile.py`, et `make-web.ps1` en tire `web-version/index.html`.
+`tools/eh-preview.html` est une copie WebGL2 du shader pour des rendus hors de l'app (`flags=` comme dans le shader : +16 clair, +128 × niveau de présence) : `eh-shoot.ps1` photographie une image dans Edge sans tête, `mockups.ps1` produit les maquettes ci-dessus avec `mockup.html` et `tile.py`, et `make-web.ps1` en tire `web-version/index.html`.
 
 ## Crédits et licence
 

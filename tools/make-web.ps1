@@ -28,11 +28,13 @@ $live = @'
 //        pace=0 slow | 1 normal | 2 fast; disk=0 accretion | 1 quasar | 2 hawking | 3 singularity (+4 muted)
 //        doppler=0 to 1; scale=0.25 to 1; exposure=; glow=
 //        mode=dark (default) | light | auto (follows the system); stars=0 hides the stars
+//        presence=auto (default) | 100 | 70 | 50 | 30 | -100 (the photographic negative)
 //        gauge=1 shows the context gauge at fill= (0 to 1.2; the app reads the real context)
 //        clean=1 hides the caption
 // The gauge and the cold cache belong to the app: off here unless asked for.
 const mq = matchMedia('(prefers-color-scheme: light)')
-const baseFlags = (Q.get('stars') === '0' ? 0 : 1) + 2 + (Q.get('gauge') === '1' ? 4 : 0)
+const PRESENCE = { auto: 0, '100': 1, '70': 2, '50': 3, '30': 4, '-100': 5 }
+const baseFlags = (Q.get('stars') === '0' ? 0 : 1) + 2 + (Q.get('gauge') === '1' ? 4 : 0) + 128 * (PRESENCE[Q.get('presence')] || 0)
 const mode = Q.get('mode') || 'dark'
 const applyMode = () => {
   const light = mode === 'light' || (mode === 'auto' && mq.matches)

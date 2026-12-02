@@ -343,15 +343,24 @@ void main(){
   vec3 gt = mix(mix(vec3(0.3, 0.95, 0.55), vec3(1.0, 0.68, 0.22), smoothstep(0.55, 0.65, fl)), vec3(1.0, 0.22, 0.16), smoothstep(0.97, 1.03, fl));
   float pulse = fl > 1.0 ? 0.7 + 0.3 * sin(time * 2.4) : 1.0;
   float gA = halo * T * 0.26 * pulse * flag(4.0), light = flag(16.0);
-  col += gt * (gA * (1.0 - light));
+  float pres = floor((flags + 0.5) / 128.0);
+  float negOn = pres > 4.5 ? 1.0 : (pres < 0.5 ? light : 0.0);
+  float level = pres < 1.5 ? 1.0 : pres < 2.5 ? 0.7 : pres < 3.5 ? 0.5 : 0.3;
+  float onPaper = max(light, negOn);
+  col += gt * (gA * (1.0 - onPaper));
   vec3 ec = col * (exposure * fx.x);
   vec3 tm = clamp((ec * (ec * 2.51 + 0.03)) / (ec * (ec * 2.43 + 0.59) + 0.14), 0.0, 1.0);
   vec3 o = pow(tm, vec3(0.4545)) * fade;
-  vec3 negRaw = mix(o, vec3(1) - o, light);
+  float ml = dot(o, vec3(0.2126, 0.7152, 0.0722));
+  vec3 softC = mix(o, mix(vec3(ml), o, 0.75), clamp((1.0 - level) * 2.0, 0.0, 1.0));
+  vec3 paper = vec3(0.98, 0.98, 0.976);
+  float objA = level * clamp(max((1.0 - open) * fade, ml * 1.5), 0.0, 1.0);
+  vec3 veiled = mix(softC * level, mix(paper, softC, objA), light);
+  vec3 negRaw = mix(veiled, vec3(1) - o, negOn);
   float nl = dot(negRaw, vec3(0.2126, 0.7152, 0.0722));
   vec3 redInk = mix(vec3(0.42, 0.04, 0.03), vec3(1.0, 0.96, 0.94), nl);
-  vec3 neg0 = mix(negRaw, redInk, flag(8.0) * light);
-  float ink = clamp(gA * 4.0 * light, 0.0, 0.9);
+  vec3 neg0 = mix(negRaw, redInk, flag(8.0) * negOn);
+  float ink = clamp(gA * 4.0 * onPaper, 0.0, 0.9);
   vec3 neg = mix(neg0, gt * 0.5, ink);
   float dith = (h3(floor(point.x) + 0.5, floor(point.y) + 0.5, floor(time * 60.0)) - 0.5) / 255.0;
   outColor = vec4(neg + dith, 1.0);
@@ -457,11 +466,13 @@ const frame = Q.get('which') === 'gemini' ? gemini() : ours()
 //        pace=0 slow | 1 normal | 2 fast; disk=0 accretion | 1 quasar | 2 hawking | 3 singularity (+4 muted)
 //        doppler=0 to 1; scale=0.25 to 1; exposure=; glow=
 //        mode=dark (default) | light | auto (follows the system); stars=0 hides the stars
+//        presence=auto (default) | 100 | 70 | 50 | 30 | -100 (the photographic negative)
 //        gauge=1 shows the context gauge at fill= (0 to 1.2; the app reads the real context)
 //        clean=1 hides the caption
 // The gauge and the cold cache belong to the app: off here unless asked for.
 const mq = matchMedia('(prefers-color-scheme: light)')
-const baseFlags = (Q.get('stars') === '0' ? 0 : 1) + 2 + (Q.get('gauge') === '1' ? 4 : 0)
+const PRESENCE = { auto: 0, '100': 1, '70': 2, '50': 3, '30': 4, '-100': 5 }
+const baseFlags = (Q.get('stars') === '0' ? 0 : 1) + 2 + (Q.get('gauge') === '1' ? 4 : 0) + 128 * (PRESENCE[Q.get('presence')] || 0)
 const mode = Q.get('mode') || 'dark'
 const applyMode = () => {
   const light = mode === 'light' || (mode === 'auto' && mq.matches)

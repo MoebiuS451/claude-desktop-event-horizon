@@ -23,7 +23,8 @@ import type { Buffer, int as Int, vec2 as V2, vec3 as V3, vec4 as V4 } from 'cla
 const v = values({
   play: [0, 17],     // sequence + 6 x pace. sequence: 0 cycle, 1 equatorial, 2 inclined, 3 polar, 4 grazing, 5 eclipse; pace 0 slow, 1 normal, 2 fast
   fill: [0, 1.2],    // context vs relaunch threshold: glow hugging the shadow, green <0.6, amber 0.6-1, red pulsing >1
-  flags: [0, 127],   // +1 stars, +2 pointer effects, +4 context gauge, +8 cold cache, +16 light mode forced (photographic negative), +32 dark mode forced, +64 answer = wave
+  flags: [0, 1023],  // +1 stars, +2 pointer effects, +4 context gauge, +8 cold cache, +16 light mode forced, +32 dark mode forced, +64 answer = wave,
+                     // +128 x presence: 0 auto, 1 100%, 2 70%, 3 50%, 4 30%, 5 -100% (the photographic negative)
   disk: [0, 23],     // palette (0 accretion, 1 quasar, 2 hawking, 3 singularity) + 4 x muted + 8 x doppler (0 off, 1 soft, 2 physical)
   mind: [0, 2],      // Claude at work: 0 idle, 1 thinking or calling tools, 0.55 writing, 2 for 300 ms at a tool call (the app glides between them)
   exposure: [0.3, 1.5],
@@ -663,20 +664,34 @@ const hole = picture(px => {
   // Light mode: forced by the mod (+16 light, +32 dark), or read off the still
   // picture under the shader, whose ground turns white when the app shows light (scene.ts)
   const light = max(flag(16), step(0.5, scene.sample(vec2(0.004, 0.004)).r)) * (1 - flag(32))
-  col = vec3(col + gt * (gA * (1 - light)))
+  // Presence (flags +128 x level): 0 auto (100% in dark, the negative in light),
+  // 1 100%, 2 70%, 3 50%, 4 30%, 5 -100% (the photographic negative in both modes)
+  const pres = floor((v.flags + 0.5) / 128)
+  const negOn = pres > 4.5 ? 1 : pres < 0.5 ? light : 0
+  const level = pres < 1.5 ? 1 : pres < 2.5 ? 0.7 : pres < 3.5 ? 0.5 : 0.3
+  const onPaper = max(light, negOn)
+  col = vec3(col + gt * (gA * (1 - onPaper)))
 
-  // Filmic tone map, display gamma, the fade, dither; light mode is the negative
+  // Filmic tone map, display gamma, the fade, dither
   const ec = vec3(col * (v.exposure * fx.x))
   const tm = vec3(clamp((ec * (ec * 2.51 + 0.03)) / (ec * (ec * 2.43 + 0.59) + 0.14), 0, 1))
   const o = vec3(pow(tm, vec3(0.4545)) * fade)
-  const negRaw = vec3(mix(o, vec3(1) - o, light))
-  // Cold on the light scene: the negative's tones onto red ink over pale paper
+  // Below 100% the scene shows as if partly see-through, over black in dark or a
+  // white page in light, and a little greyer the lower it goes. On the page the
+  // shadow and the disk's light are what shows; empty space is the page itself.
+  const ml = dot(o, vec3(0.2126, 0.7152, 0.0722))
+  const softC = vec3(mix(o, vec3(mix(vec3(ml), o, 0.75)), clamp((1 - level) * 2, 0, 1)))
+  const paper = vec3(0.98, 0.98, 0.976)
+  const objA = level * clamp(max((1 - open) * fade, ml * 1.5), 0, 1)
+  const veiled = vec3(mix(vec3(softC * level), vec3(mix(paper, softC, objA)), light))
+  const negRaw = vec3(mix(veiled, vec3(1) - o, negOn))
+  // Cold on the negative: its tones onto red ink over pale paper
   const nl = dot(negRaw, vec3(0.2126, 0.7152, 0.0722))
   const redInk = vec3(mix(vec3(0.42, 0.04, 0.03), vec3(1.0, 0.96, 0.94), nl))
-  const neg0 = vec3(mix(negRaw, redInk, flag(8) * light))
-  // On the light (negative) scene the gauge is laid on after, in its own colors,
-  // deep enough to read on the pale ground
-  const ink = clamp(gA * 4 * light, 0, 0.9)
+  const neg0 = vec3(mix(negRaw, redInk, flag(8) * negOn))
+  // On a pale ground (light, or the negative) the gauge is laid on after, in its
+  // own colors, deep enough to read
+  const ink = clamp(gA * 4 * onPaper, 0, 0.9)
   const neg = vec3(mix(neg0, gt * 0.5, ink))
   const dith = (h3(px.pixel.x, px.pixel.y, floor(time * 60)) - 0.5) / 255
   return vec4(neg + dith, 1)

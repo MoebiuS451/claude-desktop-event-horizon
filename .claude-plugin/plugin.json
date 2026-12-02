@@ -1,6 +1,6 @@
 {
   "name": "desktop-event-horizon",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "A supermassive black hole behind the Claude desktop app: light rays traced through curved spacetime on the GPU, a glowing accretion disk lensed into its double arch, a thin photon ring and lensed stars, under a dark glass theme. The pointer slows time around it; a click feeds it a stream of matter, and while Claude works it draws in streams of its own. Every setting can also be changed live with /desktop-event-horizon. Released 2026-12-02.",
   "author": {
     "name": "Olivier BERTHIER Msc"
@@ -12,7 +12,7 @@
     "mode": {
       "type": "string",
       "title": "Light or dark",
-      "description": "auto follows the app's light or dark mode. dark always shows the black hole on black space. light always shows its negative: a pale plate with the disk in deep ink. In auto the glass is the app's own (a tint is one color for both modes); dark and light tint it to the palette.",
+      "description": "auto follows the app's light or dark mode. dark always shows the black hole on black space. light always shows its negative: a pale plate with the disk in deep ink (see Presence). In auto the glass is the app's own (a tint is one color for both modes); dark and light tint it to the palette.",
       "options": ["auto", "dark", "light"],
       "default": "auto"
     },
@@ -116,6 +116,13 @@
       "description": "What the hole does when Claude answers (with Claude at work on). fallback: the disk flares, a last wave of six streams falls in, the photon ring flashing as each reaches the horizon. wave: the disk flares and a soft ripple leaves the shadow, fading before the edge of the disk.",
       "options": ["fallback", "wave"],
       "default": "fallback"
+    },
+    "presence": {
+      "type": "string",
+      "title": "Presence",
+      "description": "How much of the scene shows, as if it were partly see-through: over a white page in light, over black in dark; the lower, the paler and greyer (in light the shadow turns grey and empty space is the page). auto: 100% in dark, the photographic negative in light (default). 100, 70, 50 or 30 sets it in both modes. -100: the photographic negative in both modes.",
+      "options": ["auto", "100", "70", "50", "30", "-100"],
+      "default": "auto"
     }
   }
 }

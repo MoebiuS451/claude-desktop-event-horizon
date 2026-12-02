@@ -23,7 +23,7 @@ type Palette = {
   heading: ThemeSetArgs['style'] extends infer S ? (S extends { Heading?: infer H } ? H : never) : never
 }
 
-// The light half of each palette: paper over the negative of the scene (a pale
+// The light half of each palette: paper over the light scene (by default its negative, a pale
 // plate, the disk in deep ink). In light mode surface-2 and surface-3 must match.
 type LightHalf = {
   surfaces: [Hex, Hex, Hex]
@@ -231,6 +231,10 @@ const BRIGHTNESS: Record<string, number> = { dim: 0.6, normal: 0.85, bright: 1.1
 const VEIL: Record<string, number> = { transparent: 0.3, clear: 0.45, normal: 0.62, frosted: 0.78 }
 const SCALE: Record<string, number> = { large: 1, medium: 0.7, small: 0.5, smaller: 0.35, tiny: 0.25 }
 const ANSWER: Record<string, number> = { fallback: 0, wave: 1 }
+// How much of the scene shows, as if partly see-through over black (dark) or a white
+// page (light); auto is 100% in dark and the photographic negative in light; -100 the
+// negative in both modes (shader value flags, +128 x level)
+const PRESENCE: Record<string, number> = { auto: 0, '100': 1, '70': 2, '50': 3, '30': 4, '-100': 5 }
 
 // The thread's relaunch threshold (roll-thread doctrine), not the whole window:
 // Opus ~250K, Sonnet ~200K, Haiku 70%; any other model 75% of the window.
@@ -264,6 +268,7 @@ export const register: Register = (on, options) => {
     stars: ['on', 'off'],
     thinking: ['on', 'off'],
     answer: Object.keys(ANSWER),
+    presence: Object.keys(PRESENCE),
   }
   let tune: Record<string, string> = {}
   // Preview only, never stored: force the cold cache, or a context fill (0 to 1.2)
@@ -318,15 +323,16 @@ export const register: Register = (on, options) => {
       scale: pick(SCALE, opt('scale'), 0.5),
       // Switches in one value: +1 stars, +2 pointer, +4 context gauge; +16 light and
       // +32 dark when the mode is forced (auto reads the app's mode off the still
-      // picture); +64 the answer's wave instead of the fall back; +8 cold cache is
-      // added when drawing.
+      // picture); +64 the answer's wave instead of the fall back; +128 x presence;
+      // +8 cold cache is added when drawing.
       flags:
         (isOn('stars') ? 1 : 0) +
         (isOn('pointer') ? 2 : 0) +
         (isOn('gauge') ? 4 : 0) +
         (mode === 'light' ? 16 : 0) +
         (mode === 'dark' ? 32 : 0) +
-        64 * pick(ANSWER, opt('answer'), 0),
+        64 * pick(ANSWER, opt('answer'), 0) +
+        128 * pick(PRESENCE, opt('presence'), 0),
     }
   }
   rebuild()
