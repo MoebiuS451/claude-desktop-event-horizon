@@ -2,7 +2,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-event-horizon)
 [![Claude Code mod](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.5-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.6-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#install)
 [![Light + dark](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#light-and-dark)
 
@@ -25,6 +25,7 @@ English | [Français](README.fr.md)
 - **The context gauge.** A glow hugging the shadow takes the color of the thread's context against its relaunch threshold (Opus ~250K, Sonnet ~200K, Haiku 70% of the window): green, amber from 60%, red past it with a slow pulse. It shows no figure; `/desktop-event-horizon` with no argument reports the real context, in thousands of tokens.
 - **Cold cache.** After an hour without a request (the prompt cache's lifetime) the whole scene is redshifted: a dim ember red with a faint red glow round the shadow (red ink on pale paper in light mode). The next request brings the colors back.
 - **The pointer.** Time slows round it: the disk turns slower and reddens there. A click feeds the hole a tidal stream of matter that spirals in and vanishes at the horizon, up to four at once.
+- **Claude at work.** While Claude thinks or calls tools, the hole draws in streams of matter of its own, more and more often the longer the turn runs (slower while it writes). Each tool call flashes the photon ring. When the answer comes, the disk flares and a last wave of streams falls in, the ring flashing as each reaches the horizon; or, with `answer wave`, a soft ripple leaves the shadow.
 
 ## The conversation over the black hole
 
@@ -120,7 +121,7 @@ claude plugin uninstall desktop-event-horizon@desktop-event-horizon
 Two ways to change them:
 
 1. **The settings dialog.** Desktop app: click **+** next to the prompt box, **Plugins**, then **desktop-event-horizon** and its settings; save, then start a new thread. Terminal session: `/plugin`, **Installed**, **desktop-event-horizon**, **Configure**. From a shell: `claude plugin configure desktop-event-horizon@desktop-event-horizon`. These are kept by Claude Code and apply to every new thread.
-2. **The command, live.** In any thread, `/desktop-event-horizon` lists the settings, their current values and the thread's context; `/desktop-event-horizon <setting> <value>` changes one at once, for example `/desktop-event-horizon sequence eclipse`, `/desktop-event-horizon palette blueshift`, `/desktop-event-horizon veil frosted`. The change is kept by the mod across threads and overrides the dialog until `/desktop-event-horizon reset`. Two previews last for the thread only: `/desktop-event-horizon cold on` (the cold cache) and `/desktop-event-horizon fill 1.05` (the gauge past the threshold). The command also works where the app shows no settings page, such as a mod loaded for one session.
+2. **The command, live.** In any thread, `/desktop-event-horizon` lists the settings, their current values and the thread's context; `/desktop-event-horizon <setting> <value>` changes one at once, for example `/desktop-event-horizon sequence eclipse`, `/desktop-event-horizon palette blueshift`, `/desktop-event-horizon veil frosted`. The change is kept by the mod across threads and overrides the dialog until `/desktop-event-horizon reset`. Two previews last for the thread only: `/desktop-event-horizon cold on` (the cold cache) and `/desktop-event-horizon fill 1.05` (the gauge past the threshold). `/desktop-event-horizon think demo` plays a 36 s turn (thinking, tool calls, writing, the answer); `think on`, `tool`, `answer`, `off` hold one phase, `think auto` goes back to live. The command also works where the app shows no settings page, such as a mod loaded for one session.
 
 | Setting (command name) | Values (default in bold) | What it does |
 | :-- | :-- | :-- |
@@ -138,6 +139,8 @@ Two ways to change them:
 | Context gauge (`gauge`) | **on**, off | The colored glow round the shadow. |
 | Pointer effects (`pointer`) | **on**, off | Time dilation under the pointer, a matter stream on click. |
 | Stars (`stars`) | **on**, off | Faint stars, bent by the hole's gravity. |
+| Claude at work (`thinking`) | **on**, off | Streams drawn in while Claude works, a flash of the photon ring at each tool call. |
+| Answer (`answer`) | **fallback**, wave | fallback: the disk flares, a last wave of streams falls in. wave: the disk flares, a soft ripple leaves the shadow. |
 
 In the dialog the three switches are check boxes; in the command they take `on` or `off`.
 

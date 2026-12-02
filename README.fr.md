@@ -2,7 +2,7 @@
 [![Licence : MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/claude-desktop-event-horizon)
 [![Mod Claude Code](https://img.shields.io/badge/Claude%20Code-mod-d97757.svg)](https://code.claude.com/docs/en/plugins)
-[![Version](https://img.shields.io/badge/version-0.1.5-blue.svg)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.1.6-blue.svg)](.claude-plugin/plugin.json)
 [![Claude desktop](https://img.shields.io/badge/app-Claude%20desktop-555.svg)](#installation)
 [![Clair + sombre](https://img.shields.io/badge/theme-light%20%2B%20dark-8a6d3b.svg)](#clair-et-sombre)
 
@@ -25,6 +25,7 @@
 - **La jauge de contexte.** Un halo collé à l'ombre prend la couleur du contexte du fil rapporté à son seuil de relance (Opus ~250K, Sonnet ~200K, Haiku 70 % de la fenêtre) : vert, ambre dès 60 %, rouge au-delà avec une pulsation lente. Elle n'affiche aucun chiffre ; `/desktop-event-horizon` sans argument donne le contexte réel, en milliers de tokens.
 - **Cache froid.** Après une heure sans requête (la durée de vie du cache de prompt), toute la scène passe au décalage vers le rouge : un rouge de braise sourd avec un léger halo rouge autour de l'ombre (encre rouge sur papier pâle en mode clair). La requête suivante rend les couleurs.
 - **Le pointeur.** Le temps ralentit autour de lui : le disque y tourne moins vite et rougit. Un clic lance un flux de matière qui spirale vers le trou et disparaît à l'horizon, jusqu'à quatre à la fois.
+- **Claude au travail.** Pendant que Claude réfléchit ou appelle des outils, le trou aspire ses propres flux de matière, de plus en plus souvent à mesure que le tour dure (plus lentement pendant l'écriture). Chaque appel d'outil fait briller l'anneau de photons. À la réponse, le disque s'embrase et une dernière vague de flux retombe, l'anneau s'éclairant à l'arrivée de chacun ; ou, avec `answer wave`, une onde douce quitte l'ombre.
 
 ## La conversation devant le trou noir
 
@@ -120,7 +121,7 @@ claude plugin uninstall desktop-event-horizon@desktop-event-horizon
 Deux voies pour les modifier :
 
 1. **La boîte de dialogue des réglages.** App pour ordinateur : cliquer sur **+** à côté de la zone de saisie, **Plugins**, puis **desktop-event-horizon** et ses réglages ; enregistrer, puis ouvrir un nouveau fil. Session en terminal : `/plugin`, **Installed**, **desktop-event-horizon**, **Configure**. Depuis un shell : `claude plugin configure desktop-event-horizon@desktop-event-horizon`. Claude Code les conserve et les applique à chaque nouveau fil.
-2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-event-horizon` liste les réglages, leurs valeurs courantes et le contexte du fil ; `/desktop-event-horizon <réglage> <valeur>` en change un immédiatement, par exemple `/desktop-event-horizon sequence eclipse`, `/desktop-event-horizon palette blueshift`, `/desktop-event-horizon veil frosted`. Le mod garde ce choix d'un fil à l'autre, et il prime sur la boîte de dialogue jusqu'à `/desktop-event-horizon reset`. Deux aperçus ne valent que pour le fil : `/desktop-event-horizon cold on` (le cache froid) et `/desktop-event-horizon fill 1.05` (la jauge au-delà du seuil). La commande fonctionne aussi là où l'app n'affiche pas de page de réglages, comme pour un mod chargé le temps d'une session.
+2. **La commande, en direct.** Dans n'importe quel fil, `/desktop-event-horizon` liste les réglages, leurs valeurs courantes et le contexte du fil ; `/desktop-event-horizon <réglage> <valeur>` en change un immédiatement, par exemple `/desktop-event-horizon sequence eclipse`, `/desktop-event-horizon palette blueshift`, `/desktop-event-horizon veil frosted`. Le mod garde ce choix d'un fil à l'autre, et il prime sur la boîte de dialogue jusqu'à `/desktop-event-horizon reset`. Deux aperçus ne valent que pour le fil : `/desktop-event-horizon cold on` (le cache froid) et `/desktop-event-horizon fill 1.05` (la jauge au-delà du seuil). `/desktop-event-horizon think demo` joue un tour de 36 s (réflexion, appels d'outils, écriture, réponse) ; `think on`, `tool`, `answer`, `off` tiennent une phase, `think auto` revient au direct. La commande fonctionne aussi là où l'app n'affiche pas de page de réglages, comme pour un mod chargé le temps d'une session.
 
 | Réglage (nom dans la commande) | Valeurs (défaut en gras) | Effet |
 | :-- | :-- | :-- |
@@ -138,6 +139,8 @@ Deux voies pour les modifier :
 | Jauge de contexte (`gauge`) | **on**, off | Le halo coloré autour de l'ombre. |
 | Effets du pointeur (`pointer`) | **on**, off | Dilatation du temps sous le pointeur, flux de matière au clic. |
 | Étoiles (`stars`) | **on**, off | De faibles étoiles, déviées par la gravité du trou. |
+| Claude au travail (`thinking`) | **on**, off | Flux aspirés pendant que Claude travaille, éclair de l'anneau de photons à chaque appel d'outil. |
+| Réponse (`answer`) | **fallback**, wave | fallback : le disque s'embrase, une dernière vague de flux retombe. wave : le disque s'embrase, une onde douce quitte l'ombre. |
 
 Dans la boîte de dialogue, les trois interrupteurs sont des cases à cocher ; dans la commande, ils prennent `on` ou `off`.
 

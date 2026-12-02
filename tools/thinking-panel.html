@@ -1,0 +1,27 @@
+<style>
+#panel{position:fixed;right:12px;top:12px;width:270px;padding:12px 14px;background:rgba(18,14,10,.82);border:1px solid rgba(205,187,156,.25);border-radius:8px;font:12px/1.45 system-ui,sans-serif;color:#e8dcc6}
+#panel h1{font:600 13px Georgia,serif;margin:0 0 8px;color:#f0c674}
+#panel label{display:block;margin:6px 0 2px;color:#bfae90}
+#panel select{width:100%;background:#1d1812;color:#e8dcc6;border:1px solid #4a3d2c;border-radius:4px;padding:3px}
+#panel .row{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#panel button{flex:1 1 40%;background:#2a2219;color:#e8dcc6;border:1px solid #5a4a34;border-radius:4px;padding:4px 2px;cursor:pointer;font-size:11px}
+#panel button:hover{background:#3a2f22}
+#demo{flex-basis:100%!important;color:#f0c674!important}
+#st{margin-top:8px;padding:5px 6px;background:#0d0b08;border-radius:4px;font:11px ui-monospace,monospace;color:#9fd3a8}
+#panel a{color:#bfae90}
+</style>
+<div id="panel">
+<h1>Desktop Event Horizon: Claude at work</h1>
+<label>Answer</label>
+<select id="answer"><option value="fallback" selected>fallback: a last wave falls in</option><option value="wave">wave: a ripple leaves the shadow</option></select>
+<label>View</label>
+<select id="seq"><option value="1" selected>equatorial</option><option value="2">inclined</option><option value="3">polar</option><option value="4">grazing</option><option value="5">eclipse</option></select>
+<label><input type="checkbox" id="light"> light (the negative)</label>
+<div class="row">
+<button id="demo">Demo, 36 s: running</button>
+<button id="bThink">Thinking</button><button id="bTool">Tool call</button>
+<button id="bWrite">Writing</button><button id="bAnswer">Answer</button>
+</div>
+<div id="st"></div>
+<div style="margin-top:6px;opacity:.7"><a href="https://github.com/MoebiuS451/claude-desktop-event-horizon">claude-desktop-event-horizon</a> · MIT</div>
+</div>

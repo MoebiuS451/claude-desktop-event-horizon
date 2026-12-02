@@ -10,19 +10,22 @@
 // gravitational shifts, and the sky behind, lensed by the same rays.
 // Five camera sequences play in a loop, each fading in and out of black.
 // The pointer slows time around it; a press drops a tidal stream into the hole.
+// While Claude works, the turn feeds it streams of its own, more often the longer
+// it runs; each tool call flashes the photon ring; the answer either lets the
+// matter fall back in a last wave, or sends a ripple out from the horizon.
 import {
-  PI, abs, atan, buffer, clamp, composer, cos, dot, dx, dy, exp, floor, fwidth, int, length, log, max, min, mix, mod,
+  PI, abs, atan, buffer, clamp, composer, cos, dot, dt, dx, dy, exp, first, floor, fwidth, int, length, log, max, min, mix, mod,
   normalize, picture, pointers, pow, scene, shader, sign, step, sin, size, smoothstep, sqrt, table, time, unsigned,
   values, vec2, vec3, vec4,
 } from 'claude-code/shader'
-import type { Buffer, int as Int, vec2 as V2, vec3 as V3 } from 'claude-code/shader'
+import type { Buffer, int as Int, vec2 as V2, vec3 as V3, vec4 as V4 } from 'claude-code/shader'
 
 const v = values({
   play: [0, 17],     // sequence + 6 x pace. sequence: 0 cycle, 1 equatorial, 2 inclined, 3 polar, 4 grazing, 5 eclipse; pace 0 slow, 1 normal, 2 fast
   fill: [0, 1.2],    // context vs relaunch threshold: glow hugging the shadow, green <0.6, amber 0.6-1, red pulsing >1
-  flags: [0, 63],    // +1 stars, +2 pointer effects, +4 context gauge, +8 cold cache, +16 light mode forced (photographic negative), +32 dark mode forced
-  doppler: [0, 1],   // 0 symmetric cinematic, 1 physical
-  disk: [0, 7],      // palette (0 accretion, 1 quasar, 2 hawking, 3 singularity) + 4 x muted
+  flags: [0, 127],   // +1 stars, +2 pointer effects, +4 context gauge, +8 cold cache, +16 light mode forced (photographic negative), +32 dark mode forced, +64 answer = wave
+  disk: [0, 23],     // palette (0 accretion, 1 quasar, 2 hawking, 3 singularity) + 4 x muted + 8 x doppler (0 off, 1 soft, 2 physical)
+  mind: [0, 2],      // Claude at work: 0 idle, 1 thinking or calling tools, 0.55 writing, 2 for 300 ms at a tool call (the app glides between them)
   exposure: [0.3, 1.5],
   scale: [0.2, 1.2], // apparent size: the camera moves back, the lens never widens
   glow: [0, 1.5],
@@ -53,9 +56,16 @@ const S0 = -5.4      // the b axis of the tables, dense at the shadow's edge:
 const SR = 14.5      //   b = BC + 0.0125 (e^s - e^-s), s from S0 to S0 + SR (b from 0 to ~110)
 
 const flag = (k: number) => mod(floor(v.flags / k), 2)
-// The disk value: palette 0-3, plus 4 when muted (less color, less light)
-const muted = () => (v.disk > 3.5 ? 1 : 0)
-const pal = () => (v.disk > 3.5 ? v.disk - 4 : v.disk)
+// The disk value: palette 0-3, plus 4 when muted (less color, less light), plus
+// 8 x the Doppler setting (fixed settings only: a packed value must never change
+// while a thread runs, the app would glide it through the codes in between)
+const diskLow = () => mod(floor(v.disk + 0.5), 8)
+const muted = () => (diskLow() > 3.5 ? 1 : 0)
+const pal = () => mod(diskLow(), 4)
+const doppler = () => {
+  const k = floor((v.disk + 0.5) / 8)
+  return k > 1.5 ? 1 : k > 0.5 ? 0.4 : 0
+}
 
 function hash(n: Int): Int {
   let x = int(n)
@@ -376,31 +386,86 @@ const streams: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p
   return next
 })
 
-// Tidal streams at a disk point: a soft filament from where the press landed,
-// winding inward ahead of the disk's own turn, its head reaching the horizon in
-// six seconds, then gone.
+// Claude at work. Texels 0-5: the streams the turn feeds the hole (r, angle,
+// birth time, kind: 0 none, 1 while working, 2 the answer's last wave; +4 while a
+// last-wave stream is owed to the slot). Texel 6: seconds of work, countdown to
+// the next stream, seconds since the answer, 1 while busy. Texel 7: the slot due
+// next, 1 the frame a stream is due, 1 the frame the answer comes. Every texel
+// reads the frame before, so a texel-7 event is taken up one frame later.
+const work: Buffer = buffer({ size: [8, 1], float: 32, filter: 'nearest' }, p => {
+  const i = floor(p.cell.x)
+  const me = vec4(work.at(vec2(i, 0)))
+  const st = vec4(work.at(vec2(6, 0)))
+  const ev = vec4(work.at(vec2(7, 0)))
+  const h = dt > 0 ? min(dt, 0.1) : 0.033
+  // busy past 0.3, idle again under 0.2 (the glide from writing to idle crosses once)
+  const busy = st.w > 0.5 ? (v.mind > 0.2 ? 1 : 0) : v.mind > 0.3 ? 1 : 0
+  const starting = busy > 0.5 && st.w < 0.5 ? 1 : 0
+  const ending = busy < 0.5 && st.w > 0.5 ? 1 : 0
+  const since = starting > 0.5 ? 0 : st.x + h * busy
+  // a stream every 4.5 s at first, every 1.2 s by 30 s of work; slower while writing
+  const gap = mix(4.5, 1.2, min(since / 30, 1)) * (v.mind > 0.8 ? 1 : 1.8)
+  let count = starting > 0.5 ? 0.8 : st.y - h * busy
+  const due = busy > 0.5 && count <= 0 ? 1 : 0
+  if (due > 0.5) {
+    count = gap
+  }
+  const ans = ending > 0.5 ? 0 : min(st.z + h, 99)
+  const state = vec4(since, count, ans, busy)
+  const events = vec4(due > 0.5 ? mod(ev.x + 1, 6) : ev.x, due, ending, 0)
+  // a stream slot
+  const kind = mod(me.w, 4)
+  const age = time - me.z
+  let owed = me.w > 3.5 ? 1 : 0
+  if (ev.z > 0.5 && flag(64) < 0.5) {
+    owed = 1
+  }
+  let next = vec4(me.x, me.y, me.z, kind > 0.5 && age > 7.5 ? 0 : kind)
+  if (ev.y > 0.5 && abs(i - ev.x) < 0.5) {
+    next = vec4(8 + 3.5 * h3(i, floor(time * 13), 3), 2 * PI * h3(i + 7, floor(time * 7), 9), time, 1)
+  } else if (owed > 0.5 && (kind < 0.5 || age > 3)) {
+    // the last wave: six streams round the disk, each as soon as its slot is free
+    next = vec4(9 + 3 * h3(i, floor(time * 11), 5), i * (PI / 3) + 0.5 * h3(i + 3, floor(time * 5), 2), time, 2)
+    owed = 0
+  }
+  next = vec4(next.x, next.y, next.z, next.w + 4 * owed)
+  const out = vec4(i > 6.5 ? events : i > 5.5 ? state : next)
+  return first ? (i > 5.5 && i < 6.5 ? vec4(0, 0, 99, 0) : vec4(0)) : out
+})
+
+// One tidal stream at a disk point: a soft filament from where it landed, winding
+// inward ahead of the disk's own turn, its head reaching the horizon in six
+// seconds, then gone. st: r, angle, birth time; on: 1 when it exists.
+function filament(st: V4, on: number, r: number, ang: number): V2 {
+  const age = time - st.z
+  const life = on * smoothstep(0, 0.4, age) * (1 - smoothstep(6, 7.5, age))
+  const rA = max(st.x, 1.5)
+  const head = mix(rA, 1, smoothstep(0, 6, age))
+  const span = smoothstep(head - 0.3, head + 0.25, r) * (1 - smoothstep(rA - 0.3, rA + 1.4, r))
+  const tail = exp(-max(r - head, 0) / max(0.4 * (rA - head) + 0.3, 0.3))
+  const target = st.y + 2.4 * log(rA / max(r, 1)) + sqrt(0.5 / (rA * rA * rA)) * age * 9.6
+  const da = mod(ang - target + PI, 2 * PI) - PI
+  const xw = (da * r) / (0.14 + 0.045 * r)
+  // a hot core, a thin darker sheath round it (it reads over the bright disk), a halo
+  const k = exp(-xw * xw)
+  const wide = exp(-xw * xw * 0.08)
+  const amt = span * (0.3 + 0.7 * tail) * life
+  return vec2((k + wide * 0.18) * amt, max(exp(-xw * xw * 0.25) - k, 0) * amt)
+}
+
+// All the streams at a disk point: the presses (pointer effects on), and the
+// streams of Claude's work
 function streamAt(r: number, ang: number): V2 {
-  let core = 0
-  let sheath = 0
+  let sum = vec2(0)
   for (const j of [0, 1, 2, 3]) {
     const st = vec4(streams.at(vec2(j, 0)))
-    const age = time - st.z
-    const life = (st.w > 0.5 ? 1 : 0) * smoothstep(0, 0.4, age) * (1 - smoothstep(6, 7.5, age)) * flag(2)
-    const rA = max(st.x, 1.5)
-    const head = mix(rA, 1, smoothstep(0, 6, age))
-    const span = smoothstep(head - 0.3, head + 0.25, r) * (1 - smoothstep(rA - 0.3, rA + 1.4, r))
-    const tail = exp(-max(r - head, 0) / max(0.4 * (rA - head) + 0.3, 0.3))
-    const target = st.y + 2.4 * log(rA / max(r, 1)) + sqrt(0.5 / (rA * rA * rA)) * age * 9.6
-    const da = mod(ang - target + PI, 2 * PI) - PI
-    const xw = (da * r) / (0.14 + 0.045 * r)
-    // a hot core, a thin darker sheath round it (it reads over the bright disk), a halo
-    const k = exp(-xw * xw)
-    const wide = exp(-xw * xw * 0.08)
-    const amt = span * (0.3 + 0.7 * tail) * life
-    core = core + (k + wide * 0.18) * amt
-    sheath = sheath + max(exp(-xw * xw * 0.25) - k, 0) * amt
+    sum = vec2(sum + filament(st, (st.w > 0.5 ? 1 : 0) * flag(2), r, ang))
   }
-  return vec2(core, sheath)
+  for (const j of [0, 1, 2, 3, 4, 5]) {
+    const st = vec4(work.at(vec2(j, 0)))
+    sum = vec2(sum + filament(st, mod(st.w, 4) > 0.5 ? 1 : 0, r, ang))
+  }
+  return sum
 }
 
 // The light of one disk crossing: premultiplied emission (rgb) and its opacity (a).
@@ -412,7 +477,7 @@ function emit(pos: V3, dir: V3, r: number, ok: number, lod: number, dens: number
   const gam = 1 / sqrt(1 - beta * beta)
   const dop = 1 / (gam * (1 - beta * dot(vel, -dir)))
   const gg = sqrt(max(1 - 1 / r, 0))
-  const g = gg * mix(1, dop, v.doppler) * (1 - 0.3 * wP)
+  const g = gg * mix(1, dop, doppler()) * (1 - 0.3 * wP)
   const env = smoothstep(ISCO * 0.92, ISCO * 1.25, r) * smoothstep(ROUT, ROUT * 0.55, r)
   const fl = flux(r) * env
   // a lensed image thinner than a pixel (the higher orders) fades out; the photon
@@ -490,6 +555,27 @@ const hole = picture(px => {
     wP = max(wP, w)
     warp = vec2(warp + d * (0.06 * w))
   }
+  // Claude at work: a tool call flashes the photon ring; the answer surges the
+  // disk, then (fall back) flashes the ring as each stream of the last wave
+  // reaches the horizon, or (wave) sends a ripple out from the shadow
+  const knock = clamp(v.mind - 1, 0, 1)
+  const ansAge = vec4(work.at(vec2(6, 0))).z
+  const wave = flag(64)
+  let arrive = 0
+  for (const j of [0, 1, 2, 3, 4, 5]) {
+    const st = vec4(work.at(vec2(j, 0)))
+    const ag = time - st.z
+    arrive = arrive + (abs(mod(st.w, 4) - 2) < 0.5 ? 1 : 0) * exp(-((ag - 5.8) * (ag - 5.8)) / 0.25)
+  }
+  const surge = mix(0.35 * exp(-ansAge * 1.5), 0.5 * exp(-ansAge * 1.6), wave) + min(arrive, 1.5) * (1 - wave)
+  if (wave > 0.5 && ansAge < 3) {
+    const P0 = plane(c.ro, c.D, rayOf(q0, c.fwd, c.rc, c.uc, c.th))
+    const gq = vec2(dx(P0.b), dy(P0.b))
+    const R = BC + 0.4 + ansAge * 4
+    const env = exp(-((P0.b - R) * (P0.b - R)) / 1.96) * (1 - smoothstep(1, 2.6, ansAge)) * 0.5
+    const db = 0.9 * sin((P0.b - R) * 2.6) * env
+    warp = vec2(warp + gq * ((db * dx(q0).x) / max(dot(gq, gq), 0.000001)))
+  }
   const rd = rayOf(vec2(q0 + warp), c.fwd, c.rc, c.uc, c.th)
   const P = plane(c.ro, c.D, rd)
   const b = P.b
@@ -515,7 +601,7 @@ const hole = picture(px => {
   const T0 = 1 - a0.a
   const T1 = T0 * (1 - a1.a)
   const T = T1 * (1 - a2.a)
-  let col = vec3(a0.rgb + a1.rgb * T0 + a2.rgb * T1)
+  let col = vec3((a0.rgb + a1.rgb * T0 + a2.rgb * T1) * (1 + 0.8 * surge + 0.15 * knock))
 
   // Glow of the disk, and the photon ring: rays grazing the photon sphere wind
   // round it and gather light, a thin line on the shadow's edge
@@ -531,7 +617,7 @@ const hole = picture(px => {
   const open = smoothstep(BC - fb, BC + fb, b)
   col = vec3(col + (bloom.sample(px.uv, lvF).rgb * 0.12 + wide * 0.035) * (gl * (0.3 + 0.7 * open)))
   const ring = exp(-max(b - BC, 0) / max(0.02, fb * 1.2)) * smoothstep(BC - fb, BC + fb, b)
-  col = vec3(col + tint(1.2) * (ring * 1.4 * T * gl * power()))
+  col = vec3(col + mix(tint(1.2), vec3(0.85, 0.93, 1.0), min(knock + surge, 1) * 0.6) * (ring * 1.4 * T * gl * power() * (1 + 3 * knock + 2 * surge)))
 
   // The sky, lensed by the same rays; the shadow's edge smoothed over a pixel
   const dOut = vec3(normalize(vec3(P.e1 * cos(ex.x) + P.e2 * sin(ex.x))))
@@ -596,4 +682,4 @@ const hole = picture(px => {
   return vec4(neg + dith, 1)
 })
 
-export default shader({ fps: 30, passes: [orbit, exit, streams, bloom, hole] })
+export default shader({ fps: 30, passes: [orbit, exit, streams, work, bloom, hole] })

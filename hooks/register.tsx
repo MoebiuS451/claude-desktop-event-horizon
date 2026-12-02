@@ -225,11 +225,12 @@ const SEQUENCE: Record<string, number> = { cycle: 0, equatorial: 1, inclined: 2,
 const PACE: Record<string, number> = { slow: 0, normal: 1, fast: 2 }
 const DISK: Record<string, number> = { accretion: 0, quasar: 1, hawking: 2, singularity: 3 }
 const INTENSITY: Record<string, number> = { normal: 0, muted: 1 }
-const DOPPLER: Record<string, number> = { off: 0, soft: 0.4, physical: 1 }
+const DOPPLER: Record<string, number> = { off: 0, soft: 1, physical: 2 }
 const GLOW: Record<string, number> = { soft: 0.6, normal: 1, strong: 1.4 }
 const BRIGHTNESS: Record<string, number> = { dim: 0.6, normal: 0.85, bright: 1.15 }
 const VEIL: Record<string, number> = { transparent: 0.3, clear: 0.45, normal: 0.62, frosted: 0.78 }
 const SCALE: Record<string, number> = { large: 1, medium: 0.7, small: 0.5, smaller: 0.35, tiny: 0.25 }
+const ANSWER: Record<string, number> = { fallback: 0, wave: 1 }
 
 // The thread's relaunch threshold (roll-thread doctrine), not the whole window:
 // Opus ~250K, Sonnet ~200K, Haiku 70%; any other model 75% of the window.
@@ -261,6 +262,8 @@ export const register: Register = (on, options) => {
     gauge: ['on', 'off'],
     pointer: ['on', 'off'],
     stars: ['on', 'off'],
+    thinking: ['on', 'off'],
+    answer: Object.keys(ANSWER),
   }
   let tune: Record<string, string> = {}
   // Preview only, never stored: force the cold cache, or a context fill (0 to 1.2)
@@ -293,7 +296,7 @@ export const register: Register = (on, options) => {
   let problems: string[] = []
   let base: ThemeSetArgs = {}
   let look: ThemeSetArgs = {}
-  let tuning = { play: 6, disk: 0, doppler: 1, glow: 1, exposure: 0.85, scale: 0.5, flags: 7 }
+  let tuning = { play: 6, disk: 16, glow: 1, exposure: 0.85, scale: 0.5, flags: 7 }
   const rebuild = () => {
     const pk = opt('palette')
     const paletteKey = typeof pk === 'string' && PALETTES[pk] ? pk : 'accretion'
@@ -307,21 +310,23 @@ export const register: Register = (on, options) => {
     tuning = {
       // Sequence and pace share one value (a shader takes 8 at most)
       play: pick(SEQUENCE, opt('sequence'), 0) + 6 * pick(PACE, opt('pace'), 1),
-      // Disk palette and intensity share one value: palette + 4 x muted
-      disk: pick(DISK, opt('disk'), 0) + 4 * pick(INTENSITY, opt('intensity'), 0),
-      doppler: pick(DOPPLER, opt('doppler'), 1),
+      // Disk palette, intensity and Doppler share one value: palette + 4 x muted
+      // + 8 x Doppler (0 off, 1 soft, 2 physical); fixed settings only
+      disk: pick(DISK, opt('disk'), 0) + 4 * pick(INTENSITY, opt('intensity'), 0) + 8 * pick(DOPPLER, opt('doppler'), 2),
       glow: pick(GLOW, opt('glow'), 1),
       exposure: pick(BRIGHTNESS, opt('brightness'), 0.85),
       scale: pick(SCALE, opt('scale'), 0.5),
       // Switches in one value: +1 stars, +2 pointer, +4 context gauge; +16 light and
       // +32 dark when the mode is forced (auto reads the app's mode off the still
-      // picture); +8 cold cache is added when drawing.
+      // picture); +64 the answer's wave instead of the fall back; +8 cold cache is
+      // added when drawing.
       flags:
         (isOn('stars') ? 1 : 0) +
         (isOn('pointer') ? 2 : 0) +
         (isOn('gauge') ? 4 : 0) +
         (mode === 'light' ? 16 : 0) +
-        (mode === 'dark' ? 32 : 0),
+        (mode === 'dark' ? 32 : 0) +
+        64 * pick(ANSWER, opt('answer'), 0),
     }
   }
   rebuild()
@@ -340,8 +345,46 @@ export const register: Register = (on, options) => {
     return moved
   }
 
+  // Claude at work: the phase of the main loop's turn (0 idle, 1 thinking or
+  // calling tools, 2 writing text) and a flag raised for 300 ms at each tool call,
+  // at most one every 350 ms (no flashing). Only a state is sent; the shader
+  // times the streams, the flash and the answer from it.
+  let phase = 0
+  let knocking = false
+  let toolAt = 0
+  let phaseForce: number | undefined
+  let demo = 0
+  const toPhase = (p: number): boolean => {
+    const moved = p !== phase
+    phase = p
+    return moved
+  }
+  const knockAt = (now: number): boolean => {
+    if (now - toolAt < 350) {
+      return false
+    }
+    toolAt = now
+    knocking = true
+    return true
+  }
+  const mind = () => (isOn('thinking') || phaseForce !== undefined ? (knocking ? 2 : ([0, 1, 0.55][phaseForce ?? phase] ?? 0)) : 0)
+
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined && isOn('thinking') && toPhase(1)) {
+      $.ui.invalidate('ui.render')
+    }
+    return next(e)
+  })
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined && toPhase(0)) {
+      $.ui.invalidate('ui.render')
+    }
+    return next(e)
+  })
+
   on('turn.step', async function* ($, e, next) {
-    if (e.agentId === undefined) {
+    const main = e.agentId === undefined
+    if (main) {
       lastAt = await $.clock.now()
       if (flip(0)) {
         $.ui.invalidate('ui.render')
@@ -352,7 +395,37 @@ export const register: Register = (on, options) => {
         $.ui.log(String(error), { to: 'debug' })
       }
     }
-    return yield* next(e)
+    const stream = next(e)
+    for (;;) {
+      const s = await stream.next()
+      if (s.done) {
+        return s.value
+      }
+      if (main && isOn('thinking')) {
+        const kind = s.value.kind
+        if (kind === 'thinking') {
+          if (toPhase(1)) {
+            $.ui.invalidate('ui.render')
+          }
+        } else if (kind === 'text') {
+          if (toPhase(2)) {
+            $.ui.invalidate('ui.render')
+          }
+        } else if (kind === 'tool') {
+          const knocked = knockAt(await $.clock.now())
+          if (toPhase(1) || knocked) {
+            $.ui.invalidate('ui.render')
+          }
+          if (knocked) {
+            $.clock.after(300, () => {
+              knocking = false
+              $.ui.invalidate('ui.render')
+            })
+          }
+        }
+      }
+      yield s.value
+    }
   })
 
   // A resumed or forked thread: the app says how long since its last reply.
@@ -455,6 +528,7 @@ export const register: Register = (on, options) => {
         .concat([
           `cold: ${coldForce === undefined ? 'auto' : coldForce ? 'on' : 'off'}  [auto, on, off]`,
           `fill: ${fillForce ?? 'auto'}  [auto, 0 to 1.2; 1 = the relaunch threshold]`,
+          `think: ${phaseForce === undefined ? 'auto' : ['off', 'on', 'answer'][phaseForce]}  [auto, demo, on, tool, answer, off]`,
           `context: ${tokens === undefined ? 'no figure yet' : `${kilo(tokens)} tokens`} of a ${kilo(at)} relaunch threshold`,
         ])
         .join('\n')
@@ -465,6 +539,8 @@ export const register: Register = (on, options) => {
       tune = {}
       coldForce = undefined
       fillForce = undefined
+      phaseForce = undefined
+      demo++
       text = 'Back to the plugin settings.'
     } else if (key === 'cold') {
       coldForce = value === 'on' ? 1 : value === 'off' ? 0 : undefined
@@ -473,11 +549,57 @@ export const register: Register = (on, options) => {
       const n = Number(value)
       fillForce = value === 'auto' || value === '' || !Number.isFinite(n) ? undefined : Math.min(Math.max(n, 0), 1.2)
       text = fillForce === undefined ? 'Context gauge: live.' : `Context gauge previewed at ${Math.round(fillForce * 100)}% of the ${kilo(at)} relaunch threshold (as if the context were ${kilo(fillForce * at)}).`
+    } else if (key === 'think') {
+      // Preview of Claude at work, this session only: hold a phase, or one tool call.
+      // Only the shader's values change: the theme is not set again (that would
+      // restart the scene and empty its buffers).
+      if (value === 'demo') {
+        // 36 s: thinking from 0 s (streams more and more often), tool calls at 6,
+        // 10, 10.6 and 16 s, writing from 21 s, the answer at 27 s, live at 36 s.
+        // A new demo cancels the last one.
+        const run = ++demo
+        const at = (sec: number, fn: () => void) =>
+          $.clock.after(sec * 1000, () => {
+            if (run === demo) {
+              fn()
+              $.ui.invalidate('ui.render')
+            }
+          })
+        phaseForce = 1
+        for (const sec of [6, 10, 10.6, 16]) {
+          at(sec, () => {
+            toolAt = 0
+            knockAt(350)
+          })
+          at(sec + 0.3, () => (knocking = false))
+        }
+        at(21, () => (phaseForce = 2))
+        at(27, () => (phaseForce = 0))
+        at(36, () => (phaseForce = undefined))
+      } else if (value === 'tool') {
+        phaseForce = 1
+        if (knockAt(await $.clock.now())) {
+          $.clock.after(300, () => {
+            knocking = false
+            $.ui.invalidate('ui.render')
+          })
+        }
+      } else {
+        demo++
+        phaseForce = value === 'on' ? 1 : value === 'answer' ? 0 : value === 'off' ? 0 : undefined
+      }
+      text = value === 'demo'
+        ? 'Claude at work, 36 s demo: thinking from 0 s, tool calls at 6, 10, 10.6 and 16 s, writing from 21 s, the answer at 27 s, live again at 36 s.'
+        : value === 'answer'
+          ? 'Claude at work: the answer (after a thinking phase, it plays the fall back or the wave).'
+          : `Claude at work: ${phaseForce === undefined ? 'live' : ['off', 'thinking'][phaseForce]}${value === 'tool' ? ', a tool call' : ''}.`
+      $.ui.invalidate('ui.render')
+      return { text }
     } else if (CHOICES[key]?.includes(value)) {
       tune = { ...tune, [key]: value }
       text = `${key}: ${value}.`
     } else {
-      return { text: `Unknown: ${key} ${value}. ${key in CHOICES ? `Values: ${CHOICES[key]?.join(', ')}.` : `Settings: ${Object.keys(CHOICES).join(', ')}, cold, fill, reset.`}` }
+      return { text: `Unknown: ${key} ${value}. ${key in CHOICES ? `Values: ${CHOICES[key]?.join(', ')}.` : `Settings: ${Object.keys(CHOICES).join(', ')}, cold, fill, think, reset.`}` }
     }
     rebuild()
     try {
@@ -498,7 +620,7 @@ export const register: Register = (on, options) => {
     // The shader draws the whole scene; the still picture shows alone under Reduce
     // Motion, on an app without shaders, or when the shader is refused.
     return (
-      <Shader module="./hole-shader.ts" values={{ ...tuning, fill: fillForce ?? fill, flags: tuning.flags + (coldForce ?? cold) * 8 }}>
+      <Shader module="./hole-shader.ts" values={{ ...tuning, fill: fillForce ?? fill, flags: tuning.flags + (coldForce ?? cold) * 8, mind: mind() }}>
         <Svg source={HOLE_STILL} alt="A black hole: a black disk ringed by a thin bright line, a glowing amber disk of matter seen edge-on, its far side bent over and under the shadow" />
       </Shader>
     )

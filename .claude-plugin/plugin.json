@@ -1,8 +1,10 @@
 {
   "name": "desktop-event-horizon",
-  "version": "0.1.5",
-  "description": "A supermassive black hole behind the Claude desktop app: light rays traced through curved spacetime on the GPU, a glowing accretion disk lensed into its double arch, a thin photon ring and lensed stars, under a dark glass theme. The pointer slows time around it; a click feeds it a stream of matter. Every setting can also be changed live with /desktop-event-horizon. Released 2026-12-01.",
-  "author": { "name": "Olivier BERTHIER Msc" },
+  "version": "0.1.6",
+  "description": "A supermassive black hole behind the Claude desktop app: light rays traced through curved spacetime on the GPU, a glowing accretion disk lensed into its double arch, a thin photon ring and lensed stars, under a dark glass theme. The pointer slows time around it; a click feeds it a stream of matter, and while Claude works it draws in streams of its own. Every setting can also be changed live with /desktop-event-horizon. Released 2026-12-02.",
+  "author": {
+    "name": "Olivier BERTHIER Msc"
+  },
   "homepage": "https://github.com/MoebiuS451/claude-desktop-event-horizon",
   "repository": "https://github.com/MoebiuS451/claude-desktop-event-horizon",
   "license": "MIT",
@@ -101,6 +103,19 @@
       "title": "Stars",
       "description": "Faint stars in the black, bent by the hole's gravity.",
       "default": true
+    },
+    "thinking": {
+      "type": "boolean",
+      "title": "Claude at work",
+      "description": "While Claude thinks or calls tools, the hole draws in streams of matter, more and more often the longer it works (slower while it writes); each tool call flashes the photon ring. When the answer comes, see Answer.",
+      "default": true
+    },
+    "answer": {
+      "type": "string",
+      "title": "Answer",
+      "description": "What the hole does when Claude answers (with Claude at work on). fallback: the disk flares, a last wave of six streams falls in, the photon ring flashing as each reaches the horizon. wave: the disk flares and a soft ripple leaves the shadow, fading before the edge of the disk.",
+      "options": ["fallback", "wave"],
+      "default": "fallback"
     }
   }
 }
