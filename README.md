@@ -14,6 +14,8 @@ English | [Français](README.fr.md)
 
 ![The black hole in motion: the equatorial view, the disk turning](docs/preview-animated.gif?v=2026-12-01)
 
+Higher quality, same view (4.1 MB): [docs/preview-animated-hq.gif](docs/preview-animated-hq.gif)
+
 **Try it in a browser**: [web-version/index.html](https://raw.githack.com/MoebiuS451/claude-desktop-event-horizon/main/web-version/index.html) runs the same shader live in a page, with the pointer, dark by default (`?mode=light` for the light mode, `?mode=auto` to follow the system).
 
 ## What it does

@@ -14,6 +14,8 @@
 
 ![Le trou noir en mouvement : la vue équatoriale, le disque qui tourne](docs/preview-animated.gif?v=2026-12-01)
 
+Meilleure qualité, même vue (4,1 Mo) : [docs/preview-animated-hq.gif](docs/preview-animated-hq.gif)
+
 **L'essayer dans un navigateur** : [web-version/index.html](https://raw.githack.com/MoebiuS451/claude-desktop-event-horizon/main/web-version/index.html) fait tourner le même shader en direct dans une page, avec le pointeur, en mode sombre par défaut (`?mode=light` pour le mode clair, `?mode=auto` pour suivre le système).
 
 ## Ce que fait le mod
